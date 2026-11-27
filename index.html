@@ -301,6 +301,7 @@
     }
     .add-member-row input[type="text"] {
       flex: 1;
+      min-width: 0;
       background: var(--card);
       border: 1px solid var(--card-border);
       color: var(--text);
@@ -320,11 +321,16 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .file-pick-label.selected {
+      background: #0369a1;
+      color: #e0f2fe;
+    }
     .btn-add-submit {
       background: var(--accent);
       color: #0f172a;
       padding: 8px 12px;
       font-size: 0.82rem;
+      white-space: nowrap;
     }
     .modal-body {
       padding: 12px 14px;
@@ -430,9 +436,9 @@
       <div class="add-member-box">
         <div class="add-member-row">
           <input type="text" id="newMemberName" placeholder="새 팀원 이름 입력" />
-          <label class="file-pick-label">
+          <label class="file-pick-label" id="newFilePickLabel">
             <span id="newFileLabel">사진 선택</span>
-            <input type="file" id="newMemberFile" accept="image/*" style="display:none" onchange="previewNewFileName(event)" />
+            <input type="file" id="newMemberFile" accept="image/*" style="display:none" onchange="handleNewFilePick(event)" />
           </label>
           <button class="btn-add-submit" onclick="addNewMemberPhoto()">추가</button>
         </div>
@@ -466,6 +472,7 @@
 
     let state = loadState();
     let selectedIdx = null;
+    let pendingNewFile = null; // 선택된 파일 객체를 별도 보관
 
     function loadState() {
       try {
@@ -481,7 +488,7 @@
         }
       } catch (e) {}
       return {
-        gameDate: "", // default 미입력
+        gameDate: "",
         opponent: "명품구장",
         inningOrder: "first",
         lineup: JSON.parse(JSON.stringify(DEFAULT_LINEUP)),
@@ -490,7 +497,11 @@
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY_LINEUP, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY_LINEUP, JSON.stringify(state));
+      } catch (e) {
+        alert("라인업 저장 중 브라우저 저장 공간 오류가 발생했습니다.");
+      }
     }
 
     function loadPhotos() {
@@ -502,7 +513,18 @@
     }
 
     function savePhotos(photos) {
-      localStorage.setItem(STORAGE_KEY_PHOTOS, JSON.stringify(photos));
+      try {
+        localStorage.setItem(STORAGE_KEY_PHOTOS, JSON.stringify(photos));
+        return { ok: true };
+      } catch (e) {
+        return {
+          ok: false,
+          reason:
+            e && (e.name === "QuotaExceededError" || e.code === 22)
+              ? "브라우저 저장 용량(약 5MB)이 가득 찼습니다. 사용하지 않는 기존 팀원 사진을 일부 삭제한 뒤 다시 시도해주세요."
+              : `저장소 기록에 실패했습니다. (${e?.message || "알 수 없는 오류"})`
+        };
+      }
     }
 
     function getAvatarHTML(name, photos) {
@@ -646,11 +668,13 @@
       render();
     }
 
-    /* 1. 팀원 사진 관리 모달 (원하는 이름 & 사진 직접 추가/변경/삭제) */
+    /* 팀원 사진 관리 모달 & 에러 안내 강화 */
     function openPhotoModal() {
+      pendingNewFile = null;
       document.getElementById("newMemberName").value = "";
       document.getElementById("newMemberFile").value = "";
       document.getElementById("newFileLabel").textContent = "사진 선택";
+      document.getElementById("newFilePickLabel").classList.remove("selected");
       renderPhotoList();
       document.getElementById("photoModal").classList.add("open");
     }
@@ -660,56 +684,109 @@
       render();
     }
 
-    function previewNewFileName(event) {
+    function handleNewFilePick(event) {
       const file = event.target.files[0];
-      document.getElementById("newFileLabel").textContent = file ? "선택됨 ✔" : "사진 선택";
+      if (!file) return;
+
+      const lowerName = (file.name || "").toLowerCase();
+      if (lowerName.endsWith(".heic") || lowerName.endsWith(".heif") || file.type === "image/heic" || file.type === "image/heif") {
+        alert("사진 등록 실패: 아이폰 HEIC/HEIF 형식은 웹 브라우저에서 지원하지 않을 수 있습니다.\n갤러리에서 스크린샷을 찍거나 JPG/PNG 파일로 변환 후 선택해주세요.");
+        event.target.value = "";
+        pendingNewFile = null;
+        document.getElementById("newFileLabel").textContent = "사진 선택";
+        document.getElementById("newFilePickLabel").classList.remove("selected");
+        return;
+      }
+
+      pendingNewFile = file;
+      document.getElementById("newFileLabel").textContent = "선택됨 ✔";
+      document.getElementById("newFilePickLabel").classList.add("selected");
+      event.target.value = ""; // 동일 파일 재선택 허용
     }
 
-    function resizeImageToDataURL(file, callback) {
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const img = new Image();
-        img.onload = function () {
-          const c = document.createElement("canvas");
-          c.width = 240;
-          c.height = 240;
-          const ctx = c.getContext("2d");
-          const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 240, 240);
-          callback(c.toDataURL("image/jpeg", 0.85));
+    function resizeImageToDataURL(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) {
+          reject("선택된 사진 파일이 없습니다.");
+          return;
+        }
+        if (file.type && !file.type.startsWith("image/")) {
+          reject(`이미지 파일만 등록할 수 있습니다. (현재 형식: ${file.type})`);
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => {
+          reject("파일을 읽는 중 오류가 발생했습니다. 클라우드(iCloud/구글포토)에 있는 사진이라면 기기에 먼저 다운로드 후 선택해주세요.");
         };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onerror = () => {
+            reject("이미지를 불러올 수 없습니다. 손상된 파일이거나 브라우저가 지원하지 않는 형식(HEIC 등)입니다. JPG 또는 PNG로 변환 후 시도해주세요.");
+          };
+          img.onload = function () {
+            try {
+              const size = 180;
+              const c = document.createElement("canvas");
+              c.width = size;
+              c.height = size;
+              const ctx = c.getContext("2d");
+              if (!ctx) {
+                reject("이미지 변환 캔버스를 초기화하지 못했습니다.");
+                return;
+              }
+              const minSide = Math.min(img.width, img.height);
+              if (!minSide || minSide <= 0) {
+                reject("올바르지 않은 이미지 크기(0px)입니다.");
+                return;
+              }
+              const sx = (img.width - minSide) / 2;
+              const sy = (img.height - minSide) / 2;
+              ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+              resolve(c.toDataURL("image/jpeg", 0.78));
+            } catch (err) {
+              reject(`이미지 리사이즈 중 오류가 발생했습니다. (${err?.message || "변환 실패"})`);
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
-    function addNewMemberPhoto() {
+    async function addNewMemberPhoto() {
       const nameInput = document.getElementById("newMemberName");
-      const fileInput = document.getElementById("newMemberFile");
       const name = nameInput.value.trim();
-      const file = fileInput.files[0];
 
       if (!name) {
-        alert("추가할 팀원 이름을 입력해주세요.");
+        alert("사진 등록 실패: 추가할 팀원 이름을 먼저 입력해주세요.");
         nameInput.focus();
         return;
       }
-      if (!file) {
-        alert("등록할 사진을 선택해주세요.");
+      if (!pendingNewFile) {
+        alert("사진 등록 실패: '사진 선택' 버튼을 눌러 등록할 이미지를 먼저 골라주세요.");
         return;
       }
 
-      resizeImageToDataURL(file, (dataUrl) => {
+      try {
+        const dataUrl = await resizeImageToDataURL(pendingNewFile);
         const photos = loadPhotos();
         photos[name] = dataUrl;
-        savePhotos(photos);
+        const result = savePhotos(photos);
+
+        if (!result.ok) {
+          alert(`사진 등록 실패: ${result.reason}`);
+          return;
+        }
+
+        pendingNewFile = null;
         nameInput.value = "";
-        fileInput.value = "";
         document.getElementById("newFileLabel").textContent = "사진 선택";
+        document.getElementById("newFilePickLabel").classList.remove("selected");
         renderPhotoList();
-      });
+      } catch (errMsg) {
+        alert(`사진 등록 실패: ${errMsg}`);
+      }
     }
 
     function renderPhotoList() {
@@ -743,15 +820,24 @@
       });
     }
 
-    function replaceMemberPhoto(name, event) {
+    async function replaceMemberPhoto(name, event) {
       const file = event.target.files[0];
+      event.target.value = "";
       if (!file) return;
-      resizeImageToDataURL(file, (dataUrl) => {
+
+      try {
+        const dataUrl = await resizeImageToDataURL(file);
         const photos = loadPhotos();
         photos[name] = dataUrl;
-        savePhotos(photos);
+        const result = savePhotos(photos);
+        if (!result.ok) {
+          alert(`사진 변경 실패: ${result.reason}`);
+          return;
+        }
         renderPhotoList();
-      });
+      } catch (errMsg) {
+        alert(`사진 변경 실패: ${errMsg}`);
+      }
     }
 
     function deleteMemberPhoto(name) {
@@ -762,7 +848,7 @@
       renderPhotoList();
     }
 
-    /* 5. 동화책처럼 평평하고 귀여운 플랫 일러스트 스타일 캔버스 생성 */
+    /* 동화책 스타일 플랫 일러스트 캔버스 생성 */
     function drawRoundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -782,7 +868,6 @@
     }
 
     async function exportImage(shareMode) {
-      // 2. 날짜 미입력 시 안내 후 중단
       if (!state.gameDate) {
         const dateEl = document.getElementById("gameDate");
         dateEl.classList.add("error-ring");
@@ -795,22 +880,18 @@
       const ctx = canvas.getContext("2d");
       const photos = loadPhotos();
 
-      // 전체 배경: 따뜻한 크림/아이보리 도화지 톤 (플랫)
       ctx.fillStyle = "#FAF6EE";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // 외곽 얇은 테두리 프레임
       ctx.strokeStyle = "#E5DEC9";
       ctx.lineWidth = 6;
       drawRoundRect(ctx, 24, 24, 1032, 1472, 32);
       ctx.stroke();
 
-      // 상단 타이틀 배너 (단색 파스텔 민트/네이비 플랫)
       ctx.fillStyle = "#E3F2FD";
       drawRoundRect(ctx, 48, 48, 984, 136, 26);
       ctx.fill();
 
-      // 귀여운 야구공 아이콘 (단순 플랫 도형)
       ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
       ctx.arc(114, 116, 34, 0, Math.PI * 2);
@@ -827,7 +908,6 @@
       ctx.arc(132, 116, 18, Math.PI - 0.9, Math.PI + 0.9);
       ctx.stroke();
 
-      // 팀 제목 & 메타 정보
       ctx.fillStyle = "#2C3A47";
       ctx.font = "bold 44px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.fillText("A-mens 오늘의 라인업", 168, 108);
@@ -841,7 +921,6 @@
       ctx.font = "bold 25px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.fillText(subText, 170, 148);
 
-      // 좌측: 1~10번 타순 카드 (그라데이션 없는 납작한 파스텔 카드)
       const loadedImgs = {};
       for (const p of state.lineup) {
         const n = (p.name || "").trim();
@@ -867,7 +946,6 @@
       state.lineup.forEach((p, i) => {
         const y = 212 + i * 102;
 
-        // 흰색 납작 카드 + 연한 테두리
         ctx.fillStyle = "#FFFFFF";
         drawRoundRect(ctx, 48, y, 540, 88, 20);
         ctx.fill();
@@ -875,7 +953,6 @@
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        // 타순 동그라미 뱃지
         ctx.fillStyle = "#FFF1D0";
         ctx.beginPath();
         ctx.arc(92, y + 44, 23, 0, Math.PI * 2);
@@ -886,7 +963,6 @@
         ctx.fillText(`${i + 1}`, 92, y + 53);
         ctx.textAlign = "left";
 
-        // 원형 선수 아바타
         const cx = 160, cy = y + 44, r = 30;
         ctx.save();
         ctx.beginPath();
@@ -907,19 +983,16 @@
         }
         ctx.restore();
 
-        // 아바타 얇은 테두리
         ctx.strokeStyle = "#D8CFC0";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 선수 이름
         ctx.fillStyle = "#2C3A47";
         ctx.font = "bold 32px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
         ctx.fillText(cleanName || "공석", 210, y + 55);
 
-        // 포지션 파스텔 알약 뱃지
         ctx.fillStyle = POS_COLORS[p.pos] || "#E2E8F0";
         drawRoundRect(ctx, 476, y + 20, 90, 48, 16);
         ctx.fill();
@@ -930,18 +1003,16 @@
         ctx.textAlign = "left";
       });
 
-      // 우측 상단: 동화풍 플랫 수비 그라운드 일러스트
       const gx = 612, gy = 212, gw = 420, gh = 610;
-      ctx.fillStyle = "#BCE3B5"; // 부드러운 연두 잔디
+      ctx.fillStyle = "#BCE3B5";
       drawRoundRect(ctx, gx, gy, gw, gh, 26);
       ctx.fill();
       ctx.strokeStyle = "#9AC792";
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // 내야 흙 부채꼴 (단색 살구/황토톤)
-      const homeX = gx + gw / 2; // 822
-      const homeY = gy + 495;    // 707
+      const homeX = gx + gw / 2;
+      const homeY = gy + 495;
       ctx.fillStyle = "#F3D9B1";
       ctx.beginPath();
       ctx.moveTo(homeX, homeY + 18);
@@ -949,7 +1020,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 내야 잔디 다이아몬드
       ctx.fillStyle = "#BCE3B5";
       ctx.beginPath();
       ctx.moveTo(homeX, homeY - 40);
@@ -959,7 +1029,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 파울 라인 & 베이스
       ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -969,14 +1038,11 @@
       ctx.lineTo(homeX - 175, homeY - 175);
       ctx.stroke();
 
-      // 투수 마운드 원
       ctx.fillStyle = "#F3D9B1";
       ctx.beginPath();
       ctx.arc(homeX, homeY - 135, 22, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4. 선공(1루) / 후공(3루) 더그아웃 위치 표시
-      // 야구장 시점(홈플레이트가 아래쪽) 기준: 오른쪽 = 1루 측, 왼쪽 = 3루 측
       const dugoutX = isFirst ? gx + gw - 148 : gx + 14;
       const dugoutY = homeY - 56;
       ctx.fillStyle = isFirst ? "#FF8A65" : "#4FC3F7";
@@ -994,7 +1060,6 @@
       ctx.fillText(isFirst ? "(선공)" : "(후공)", dugoutX + 67, dugoutY + 42);
       ctx.textAlign = "left";
 
-      // 수비 포지션 이름표 (종이 스티커 느낌)
       const fieldCoords = {
         CF: [homeX, gy + 72],
         LF: [gx + 88, gy + 132],
@@ -1026,7 +1091,6 @@
         ctx.textAlign = "left";
       });
 
-      // 우측 하단: 벤치 & 지명타자 메모장 카드
       ctx.fillStyle = "#FFF9DB";
       drawRoundRect(ctx, 612, 846, 420, 376, 26);
       ctx.fill();
@@ -1056,7 +1120,6 @@
         });
       }
 
-      // 하단 훈훈한 응원 문구 영역
       ctx.fillStyle = "#F1ECE1";
       drawRoundRect(ctx, 48, 1252, 984, 150, 24);
       ctx.fill();
@@ -1070,7 +1133,6 @@
       ctx.fillText(`더그아웃 위치: ${isFirst ? "1루 측 (선공)" : "3루 측 (후공)"}`, 540, 1364);
       ctx.textAlign = "left";
 
-      // 저장 또는 공유
       canvas.toBlob(async (blob) => {
         const fileName = `amens_lineup_${state.gameDate}.png`;
         if (shareMode && navigator.canShare) {
