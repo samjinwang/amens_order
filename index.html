@@ -472,7 +472,7 @@
 
     let state = loadState();
     let selectedIdx = null;
-    let pendingNewFile = null; // 선택된 파일 객체를 별도 보관
+    let pendingNewFile = null;
 
     function loadState() {
       try {
@@ -668,7 +668,7 @@
       render();
     }
 
-    /* 팀원 사진 관리 모달 & 에러 안내 강화 */
+    /* 팀원 사진 관리 모달 */
     function openPhotoModal() {
       pendingNewFile = null;
       document.getElementById("newMemberName").value = "";
@@ -701,7 +701,7 @@
       pendingNewFile = file;
       document.getElementById("newFileLabel").textContent = "선택됨 ✔";
       document.getElementById("newFilePickLabel").classList.add("selected");
-      event.target.value = ""; // 동일 파일 재선택 허용
+      event.target.value = "";
     }
 
     function resizeImageToDataURL(file) {
@@ -848,7 +848,7 @@
       renderPhotoList();
     }
 
-    /* 동화책 스타일 플랫 일러스트 캔버스 생성 */
+    /* 동화풍 플랫 일러스트 캔버스 생성 (좌측 타순/이름/포지션 컴팩트 + 우측 그라운드 위 선수 사진) */
     function drawRoundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -880,26 +880,33 @@
       const ctx = canvas.getContext("2d");
       const photos = loadPhotos();
 
-      ctx.fillStyle = "#FAF6EE";
+      // 1. 전체 배경: 한 톤 진해진 따뜻한 크림 베이지
+      ctx.fillStyle = "#F4EDE0";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.strokeStyle = "#E5DEC9";
+      // 외곽 프레임
+      ctx.strokeStyle = "#D4C6AD";
       ctx.lineWidth = 6;
       drawRoundRect(ctx, 24, 24, 1032, 1472, 32);
       ctx.stroke();
 
-      ctx.fillStyle = "#E3F2FD";
+      // 2. 상단 타이틀 배너 (약간 진한 스카이 블루 플랫)
+      ctx.fillStyle = "#CBE4F9";
       drawRoundRect(ctx, 48, 48, 984, 136, 26);
       ctx.fill();
+      ctx.strokeStyle = "#9EC8EB";
+      ctx.lineWidth = 3;
+      ctx.stroke();
 
+      // 야구공 아이콘
       ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
       ctx.arc(114, 116, 34, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#3B4A5A";
+      ctx.strokeStyle = "#2B3A4A";
       ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.strokeStyle = "#E06D53";
+      ctx.strokeStyle = "#D9534F";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(96, 116, 18, -0.9, 0.9);
@@ -908,7 +915,8 @@
       ctx.arc(132, 116, 18, Math.PI - 0.9, Math.PI + 0.9);
       ctx.stroke();
 
-      ctx.fillStyle = "#2C3A47";
+      // 제목 & 경기 정보
+      ctx.fillStyle = "#1E293B";
       ctx.font = "bold 44px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.fillText("A-mens 오늘의 라인업", 168, 108);
 
@@ -917,10 +925,11 @@
       const dateLabel = formatKoreanDate(state.gameDate);
       const subText = [dateLabel, state.opponent, inningLabel].filter(Boolean).join("  |  ");
 
-      ctx.fillStyle = "#596A7A";
+      ctx.fillStyle = "#3E5063";
       ctx.font = "bold 25px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.fillText(subText, 170, 148);
 
+      // 선수 사진 비동기 로드 (그라운드 위 표시용)
       const loadedImgs = {};
       for (const p of state.lineup) {
         const n = (p.name || "").trim();
@@ -929,124 +938,113 @@
         }
       }
 
+      // 포지션 뱃지 컬러 (기존 파스텔보다 한 톤 진하게)
       const POS_COLORS = {
-        P: "#FFD8BE",
-        C: "#FFEAA7",
-        "1B": "#D5F5E3",
-        "2B": "#D5F5E3",
-        "3B": "#D5F5E3",
-        SS: "#D5F5E3",
-        LF: "#D6EAF8",
-        CF: "#D6EAF8",
-        RF: "#D6EAF8",
-        DH: "#EAD1DC",
-        EP: "#EAD1DC"
+        P: "#F8B88B",
+        C: "#F9D976",
+        "1B": "#9EE0B8",
+        "2B": "#9EE0B8",
+        "3B": "#9EE0B8",
+        SS: "#9EE0B8",
+        LF: "#9ACDF2",
+        CF: "#9ACDF2",
+        RF: "#9ACDF2",
+        DH: "#D7B4CE",
+        EP: "#D7B4CE"
       };
+
+      // 3. 좌측 타순 리스트 (좌우 폭 축소: 380px / 타순 + 이름 + 포지션만 깔끔하게 표기)
+      const leftX = 48;
+      const leftW = 380;
 
       state.lineup.forEach((p, i) => {
         const y = 212 + i * 102;
+        const cleanName = (p.name || "").trim();
 
         ctx.fillStyle = "#FFFFFF";
-        drawRoundRect(ctx, 48, y, 540, 88, 20);
+        drawRoundRect(ctx, leftX, y, leftW, 88, 20);
         ctx.fill();
-        ctx.strokeStyle = "#E6DFD3";
+        ctx.strokeStyle = "#D8CCB8";
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        ctx.fillStyle = "#FFF1D0";
+        // 타순 원형 뱃지
+        ctx.fillStyle = "#FCE19C";
         ctx.beginPath();
-        ctx.arc(92, y + 44, 23, 0, Math.PI * 2);
+        ctx.arc(leftX + 42, y + 44, 22, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#5C4B3B";
-        ctx.font = "bold 25px sans-serif";
+        ctx.fillStyle = "#4A3B28";
+        ctx.font = "bold 24px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`${i + 1}`, 92, y + 53);
+        ctx.fillText(`${i + 1}`, leftX + 42, y + 52);
         ctx.textAlign = "left";
 
-        const cx = 160, cy = y + 44, r = 30;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.clip();
-        const cleanName = (p.name || "").trim();
-        if (loadedImgs[cleanName]) {
-          ctx.drawImage(loadedImgs[cleanName], cx - r, cy - r, r * 2, r * 2);
-        } else {
-          ctx.fillStyle = "#E9E3D5";
-          ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-          ctx.fillStyle = "#6E6559";
-          ctx.font = "bold 20px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(cleanName ? cleanName.slice(-2) : "-", cx, cy + 7);
-          ctx.textAlign = "left";
-        }
-        ctx.restore();
+        // 선수 이름
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "bold 31px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.fillText(cleanName || "공석", leftX + 82, y + 55);
 
-        ctx.strokeStyle = "#D8CFC0";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = "#2C3A47";
-        ctx.font = "bold 32px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-        ctx.fillText(cleanName || "공석", 210, y + 55);
-
-        ctx.fillStyle = POS_COLORS[p.pos] || "#E2E8F0";
-        drawRoundRect(ctx, 476, y + 20, 90, 48, 16);
+        // 포지션 뱃지
+        ctx.fillStyle = POS_COLORS[p.pos] || "#CBD5E1";
+        drawRoundRect(ctx, leftX + leftW - 102, y + 20, 84, 48, 15);
         ctx.fill();
-        ctx.fillStyle = "#334155";
-        ctx.font = "bold 25px sans-serif";
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "bold 24px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(p.pos, 521, y + 53);
+        ctx.fillText(p.pos, leftX + leftW - 60, y + 53);
         ctx.textAlign = "left";
       });
 
-      const gx = 612, gy = 212, gw = 420, gh = 610;
-      ctx.fillStyle = "#BCE3B5";
+      // 4. 우측 수비 그라운드 일러스트 (가로폭 확장: 580px, 위에 원형 선수 사진 표시)
+      const gx = 452, gy = 212, gw = 580, gh = 720;
+      ctx.fillStyle = "#7EC876"; // 한 톤 진해진 플랫 잔디색
       drawRoundRect(ctx, gx, gy, gw, gh, 26);
       ctx.fill();
-      ctx.strokeStyle = "#9AC792";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#5DA856";
+      ctx.lineWidth = 3.5;
       ctx.stroke();
 
-      const homeX = gx + gw / 2;
-      const homeY = gy + 495;
-      ctx.fillStyle = "#F3D9B1";
+      // 내야 흙 부채꼴 (진한 황토/살구 플랫톤)
+      const homeX = gx + gw / 2; // 742
+      const homeY = gy + 595;    // 807
+      ctx.fillStyle = "#E6B87D";
       ctx.beginPath();
-      ctx.moveTo(homeX, homeY + 18);
-      ctx.arc(homeX, homeY - 20, 235, Math.PI * 1.24, Math.PI * 1.76);
+      ctx.moveTo(homeX, homeY + 22);
+      ctx.arc(homeX, homeY - 25, 290, Math.PI * 1.24, Math.PI * 1.76);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = "#BCE3B5";
+      // 내야 잔디 다이아몬드
+      ctx.fillStyle = "#7EC876";
       ctx.beginPath();
-      ctx.moveTo(homeX, homeY - 40);
-      ctx.lineTo(homeX + 95, homeY - 135);
-      ctx.lineTo(homeX, homeY - 230);
-      ctx.lineTo(homeX - 95, homeY - 135);
+      ctx.moveTo(homeX, homeY - 52);
+      ctx.lineTo(homeX + 125, homeY - 177);
+      ctx.lineTo(homeX, homeY - 302);
+      ctx.lineTo(homeX - 125, homeY - 177);
       ctx.closePath();
       ctx.fill();
 
+      // 파울 라인 & 베이스 라인
       ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(homeX, homeY);
-      ctx.lineTo(homeX + 175, homeY - 175);
+      ctx.lineTo(homeX + 230, homeY - 230);
       ctx.moveTo(homeX, homeY);
-      ctx.lineTo(homeX - 175, homeY - 175);
+      ctx.lineTo(homeX - 230, homeY - 230);
       ctx.stroke();
 
-      ctx.fillStyle = "#F3D9B1";
+      // 투수 마운드 원
+      ctx.fillStyle = "#E6B87D";
       ctx.beginPath();
-      ctx.arc(homeX, homeY - 135, 22, 0, Math.PI * 2);
+      ctx.arc(homeX, homeY - 177, 28, 0, Math.PI * 2);
       ctx.fill();
 
-      const dugoutX = isFirst ? gx + gw - 148 : gx + 14;
-      const dugoutY = homeY - 56;
-      ctx.fillStyle = isFirst ? "#FF8A65" : "#4FC3F7";
-      drawRoundRect(ctx, dugoutX, dugoutY, 134, 52, 14);
+      // 선공(1루) / 후공(3루) 더그아웃 배지
+      const dugoutX = isFirst ? gx + gw - 156 : gx + 16;
+      const dugoutY = homeY - 48;
+      ctx.fillStyle = isFirst ? "#F06A43" : "#2998D8";
+      drawRoundRect(ctx, dugoutX, dugoutY, 140, 56, 14);
       ctx.fill();
       ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 2.5;
@@ -1055,52 +1053,91 @@
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 18px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(isFirst ? "1루 A-mens" : "3루 A-mens", dugoutX + 67, dugoutY + 23);
+      ctx.fillText(isFirst ? "1루 A-mens" : "3루 A-mens", dugoutX + 70, dugoutY + 24);
       ctx.font = "bold 15px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-      ctx.fillText(isFirst ? "(선공)" : "(후공)", dugoutX + 67, dugoutY + 42);
+      ctx.fillText(isFirst ? "(선공)" : "(후공)", dugoutX + 70, dugoutY + 45);
       ctx.textAlign = "left";
 
+      // 그라운드 위 포지션별 원형 선수 사진 + 이름표 배치
       const fieldCoords = {
-        CF: [homeX, gy + 72],
-        LF: [gx + 88, gy + 132],
-        RF: [gx + gw - 88, gy + 132],
-        SS: [homeX - 66, homeY - 215],
-        "2B": [homeX + 66, homeY - 215],
-        "3B": [homeX - 115, homeY - 135],
-        "1B": [homeX + 115, homeY - 135],
-        P: [homeX, homeY - 135],
-        C: [homeX, homeY + 34]
+        CF: [homeX, gy + 82],
+        LF: [gx + 115, gy + 150],
+        RF: [gx + gw - 115, gy + 150],
+        SS: [homeX - 96, homeY - 275],
+        "2B": [homeX + 96, homeY - 275],
+        "3B": [homeX - 165, homeY - 170],
+        "1B": [homeX + 165, homeY - 170],
+        P: [homeX, homeY - 172],
+        C: [homeX, homeY + 32]
       };
 
       Object.entries(fieldCoords).forEach(([pos, [fx, fy]]) => {
         const found = state.lineup.find((p) => p.pos === pos);
         const pName = found && found.name.trim() ? found.name.trim() : "-";
-        const boxW = 104, boxH = 44;
+        const avatarR = 34;
 
-        ctx.fillStyle = "#FFFDF9";
-        drawRoundRect(ctx, fx - boxW / 2, fy - boxH / 2, boxW, boxH, 12);
+        // 1) 원형 사진 (아바타 중심: fy - 18)
+        const ay = fy - 18;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(fx, ay, avatarR, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+
+        if (pName !== "-" && loadedImgs[pName]) {
+          ctx.drawImage(loadedImgs[pName], fx - avatarR, ay - avatarR, avatarR * 2, avatarR * 2);
+        } else {
+          ctx.fillStyle = "#F4EDE0";
+          ctx.fillRect(fx - avatarR, ay - avatarR, avatarR * 2, avatarR * 2);
+          ctx.fillStyle = "#5C4E3C";
+          ctx.font = "bold 21px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(pName !== "-" ? pName.slice(-2) : pos, fx, ay + 7);
+          ctx.textAlign = "left";
+        }
+        ctx.restore();
+
+        // 원형 테두리 (깔끔한 흰색 + 짙은 외곽선)
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(fx, ay, avatarR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#3B4A5A";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(fx, ay, avatarR + 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 2) 하단 이름표 스티커 (포지션 + 이름)
+        const tagW = 114, tagH = 34;
+        const tagY = ay + avatarR - 6;
+        ctx.fillStyle = "#FFFDF8";
+        drawRoundRect(ctx, fx - tagW / 2, tagY, tagW, tagH, 11);
         ctx.fill();
-        ctx.strokeStyle = "#5C6B73";
+        ctx.strokeStyle = "#3B4A5A";
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        ctx.fillStyle = "#2C3A47";
-        ctx.font = "bold 18px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "bold 17px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`${pos} ${pName}`, fx, fy + 6);
+        ctx.fillText(`${pos} ${pName}`, fx, tagY + 23);
         ctx.textAlign = "left";
       });
 
-      ctx.fillStyle = "#FFF9DB";
-      drawRoundRect(ctx, 612, 846, 420, 376, 26);
+      // 5. 우측 하단: 벤치 & 지명타자 메모장 카드 (진해진 크림 옐로우)
+      ctx.fillStyle = "#FCEFB4";
+      drawRoundRect(ctx, 452, 954, 580, 268, 26);
       ctx.fill();
-      ctx.strokeStyle = "#E6D8A8";
+      ctx.strokeStyle = "#D9C37C";
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = "#6B5B3E";
-      ctx.font = "bold 26px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-      ctx.fillText("📋 벤치 / 지명타자", 640, 896);
+      ctx.fillStyle = "#524224";
+      ctx.font = "bold 25px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.fillText("📋 벤치 / 지명타자", 482, 1000);
 
       const extraPlayers = [
         ...state.lineup
@@ -1109,30 +1146,35 @@
         ...state.bench.filter((b) => b.trim()).map((b) => `후보 · ${b.trim()}`)
       ];
 
-      ctx.fillStyle = "#3E382E";
-      ctx.font = "bold 24px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.fillStyle = "#2E281E";
+      ctx.font = "bold 23px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       if (extraPlayers.length === 0) {
-        ctx.fillStyle = "#9A8F7A";
-        ctx.fillText("등록된 후보 없음", 640, 948);
+        ctx.fillStyle = "#857659";
+        ctx.fillText("등록된 후보 없음", 482, 1048);
       } else {
+        // 2열로 깔끔하게 배치
         extraPlayers.slice(0, 6).forEach((txt, idx) => {
-          ctx.fillText(`• ${txt}`, 640, 948 + idx * 42);
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          ctx.fillText(`• ${txt}`, 482 + col * 265, 1048 + row * 48);
         });
       }
 
-      ctx.fillStyle = "#F1ECE1";
+      // 6. 하단 응원 문구 배너
+      ctx.fillStyle = "#E6DEC8";
       drawRoundRect(ctx, 48, 1252, 984, 150, 24);
       ctx.fill();
 
-      ctx.fillStyle = "#4A5568";
+      ctx.fillStyle = "#2C3A47";
       ctx.font = "bold 28px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("오늘도 부상 없이 즐겁게 파이팅! ⚾ A-mens", 540, 1322);
-      ctx.fillStyle = "#8C8275";
-      ctx.font = "21px sans-serif";
+      ctx.fillStyle = "#5C6873";
+      ctx.font = "bold 21px sans-serif";
       ctx.fillText(`더그아웃 위치: ${isFirst ? "1루 측 (선공)" : "3루 측 (후공)"}`, 540, 1364);
       ctx.textAlign = "left";
 
+      // 저장 또는 공유
       canvas.toBlob(async (blob) => {
         const fileName = `amens_lineup_${state.gameDate}.png`;
         if (shareMode && navigator.canShare) {
