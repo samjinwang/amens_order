@@ -848,7 +848,7 @@
       renderPhotoList();
     }
 
-    /* 동화풍 플랫 일러스트 캔버스 생성 (좌측 타순/이름/포지션 컴팩트 + 우측 그라운드 위 선수 사진) */
+    /* 캔버스 유틸 & 첨부 이미지(28834.jpg) 스타일 부채꼴 야구장 일러스트 */
     function drawRoundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -867,6 +867,147 @@
       return `${Number(m)}월 ${Number(d)}일 (${days[dt.getDay()]})`;
     }
 
+    // 첨부된 일러스트(부채꼴 그라운드 + 세로 잔디 줄무늬 + 살구색 워닝트랙/내야흙) 렌더링
+    function drawFanBaseballField(ctx, apexX, apexY, radius) {
+      const startAng = -Math.PI * 0.75; // -135도 (좌측 파울폴)
+      const endAng = -Math.PI * 0.25;   // -45도 (우측 파울폴)
+      const dirtColor = "#EEBC8B";
+      const grassDark = "#4E9454";
+      const grassLight = "#589E5E";
+
+      // 1. 외곽 흙 워닝트랙 부채꼴
+      ctx.fillStyle = dirtColor;
+      ctx.beginPath();
+      ctx.moveTo(apexX, apexY);
+      ctx.arc(apexX, apexY, radius, startAng, endAng);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. 잔디 부채꼴 영역 클리핑 후 세로 스트라이프 잔디 그리기
+      const grassR = radius - 14;
+      const turfApexY = apexY - 22;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(apexX, turfApexY);
+      ctx.arc(apexX, apexY, grassR, startAng + 0.012, endAng - 0.012);
+      ctx.closePath();
+      ctx.clip();
+
+      const stripeW = 34;
+      const leftBound = apexX - radius;
+      const rightBound = apexX + radius;
+      let stripeIdx = 0;
+      for (let sx = leftBound; sx < rightBound; sx += stripeW) {
+        ctx.fillStyle = stripeIdx % 2 === 0 ? grassDark : grassLight;
+        ctx.fillRect(sx, apexY - radius - 20, stripeW + 1, radius + 40);
+        stripeIdx++;
+      }
+
+      // 3. 내야 흙 부채꼴
+      const infieldR = radius * 0.44;
+      ctx.fillStyle = dirtColor;
+      ctx.beginPath();
+      ctx.moveTo(apexX, turfApexY);
+      ctx.arc(apexX, turfApexY, infieldR, startAng, endAng);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. 내야 잔디 다이아몬드
+      const homeY = apexY - 62;
+      const baseDist = radius * 0.21;
+      ctx.fillStyle = grassDark;
+      ctx.beginPath();
+      ctx.moveTo(apexX, homeY - 24);
+      ctx.lineTo(apexX + baseDist - 16, homeY - baseDist);
+      ctx.lineTo(apexX, homeY - baseDist * 2 + 16);
+      ctx.lineTo(apexX - baseDist + 16, homeY - baseDist);
+      ctx.closePath();
+      ctx.fill();
+
+      // 5. 외야 잔디 내 흰색 아크 라인
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(apexX, apexY, grassR * 0.84, startAng + 0.05, endAng - 0.05);
+      ctx.stroke();
+
+      // 6. 좌/우 파울 라인
+      const foulEndR = grassR * 0.96;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(apexX, homeY);
+      ctx.lineTo(apexX + Math.cos(endAng) * foulEndR, homeY + Math.sin(endAng) * foulEndR);
+      ctx.moveTo(apexX, homeY);
+      ctx.lineTo(apexX + Math.cos(startAng) * foulEndR, homeY + Math.sin(startAng) * foulEndR);
+      ctx.stroke();
+
+      // 7. 투수 마운드 & 투수판
+      const moundY = homeY - baseDist;
+      ctx.fillStyle = dirtColor;
+      ctx.beginPath();
+      ctx.arc(apexX, moundY, 21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(apexX - 7, moundY - 2.5, 14, 5);
+
+      // 8. 1루, 2루, 3루 베이스
+      function drawDiamondBase(bx, by, size) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.moveTo(bx, by - size);
+        ctx.lineTo(bx + size, by);
+        ctx.lineTo(bx, by + size);
+        ctx.lineTo(bx - size, by);
+        ctx.closePath();
+        ctx.fill();
+      }
+      drawDiamondBase(apexX + baseDist, homeY - baseDist, 8); // 1루
+      drawDiamondBase(apexX, homeY - baseDist * 2, 8);        // 2루
+      drawDiamondBase(apexX - baseDist, homeY - baseDist, 8); // 3루
+
+      // 9. 홈플레이트 원형 흙 & 좌/우 타석 + 코치박스
+      ctx.fillStyle = dirtColor;
+      ctx.beginPath();
+      ctx.arc(apexX, homeY, 32, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 타석 직사각형
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(apexX - 20, homeY - 11, 10, 22);
+      ctx.strokeRect(apexX + 10, homeY - 11, 10, 22);
+
+      // 홈 오각형
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.moveTo(apexX - 6, homeY - 5);
+      ctx.lineTo(apexX + 6, homeY - 5);
+      ctx.lineTo(apexX + 6, homeY + 2);
+      ctx.lineTo(apexX, homeY + 8);
+      ctx.lineTo(apexX - 6, homeY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // 1루/3루 코치 박스 (L자 라인)
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      // 3루 측 코치박스
+      ctx.moveTo(apexX - 88, homeY - 72);
+      ctx.lineTo(apexX - 96, homeY - 80);
+      ctx.lineTo(apexX - 84, homeY - 92);
+      // 1루 측 코치박스
+      ctx.moveTo(apexX + 88, homeY - 72);
+      ctx.lineTo(apexX + 96, homeY - 80);
+      ctx.lineTo(apexX + 84, homeY - 92);
+      ctx.stroke();
+
+      ctx.restore();
+
+      return { homeY, baseDist };
+    }
+
     async function exportImage(shareMode) {
       if (!state.gameDate) {
         const dateEl = document.getElementById("gameDate");
@@ -880,21 +1021,21 @@
       const ctx = canvas.getContext("2d");
       const photos = loadPhotos();
 
-      // 1. 전체 배경: 한 톤 진해진 따뜻한 크림 베이지
-      ctx.fillStyle = "#F4EDE0";
+      // 1. 전체 배경: 부채꼴 야구장이 깨끗하게 돋보이는 따뜻한 아이보리 크림톤
+      ctx.fillStyle = "#F7F3EA";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // 외곽 프레임
-      ctx.strokeStyle = "#D4C6AD";
+      ctx.strokeStyle = "#DFD4C0";
       ctx.lineWidth = 6;
       drawRoundRect(ctx, 24, 24, 1032, 1472, 32);
       ctx.stroke();
 
-      // 2. 상단 타이틀 배너 (약간 진한 스카이 블루 플랫)
-      ctx.fillStyle = "#CBE4F9";
+      // 2. 상단 타이틀 배너 (그라운드 색감에 맞춘 세이지 그린 & 살구빛 포인트)
+      ctx.fillStyle = "#E4EFE2";
       drawRoundRect(ctx, 48, 48, 984, 136, 26);
       ctx.fill();
-      ctx.strokeStyle = "#9EC8EB";
+      ctx.strokeStyle = "#B5CEB2";
       ctx.lineWidth = 3;
       ctx.stroke();
 
@@ -903,10 +1044,10 @@
       ctx.beginPath();
       ctx.arc(114, 116, 34, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#2B3A4A";
+      ctx.strokeStyle = "#3A5A40";
       ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.strokeStyle = "#D9534F";
+      ctx.strokeStyle = "#D96B43";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(96, 116, 18, -0.9, 0.9);
@@ -916,7 +1057,7 @@
       ctx.stroke();
 
       // 제목 & 경기 정보
-      ctx.fillStyle = "#1E293B";
+      ctx.fillStyle = "#243B2A";
       ctx.font = "bold 44px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.fillText("A-mens 오늘의 라인업", 168, 108);
 
@@ -925,11 +1066,11 @@
       const dateLabel = formatKoreanDate(state.gameDate);
       const subText = [dateLabel, state.opponent, inningLabel].filter(Boolean).join("  |  ");
 
-      ctx.fillStyle = "#3E5063";
+      ctx.fillStyle = "#4A6350";
       ctx.font = "bold 25px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.fillText(subText, 170, 148);
 
-      // 선수 사진 비동기 로드 (그라운드 위 표시용)
+      // 선수 사진 비동기 로드
       const loadedImgs = {};
       for (const p of state.lineup) {
         const n = (p.name || "").trim();
@@ -938,22 +1079,22 @@
         }
       }
 
-      // 포지션 뱃지 컬러 (기존 파스텔보다 한 톤 진하게)
+      // 포지션 뱃지 컬러 (그라운드의 세이지 그린 & 살구색 흙과 어울리는 매트 톤)
       const POS_COLORS = {
-        P: "#F8B88B",
-        C: "#F9D976",
-        "1B": "#9EE0B8",
-        "2B": "#9EE0B8",
-        "3B": "#9EE0B8",
-        SS: "#9EE0B8",
-        LF: "#9ACDF2",
-        CF: "#9ACDF2",
-        RF: "#9ACDF2",
-        DH: "#D7B4CE",
-        EP: "#D7B4CE"
+        P: "#F2C094",
+        C: "#F5D782",
+        "1B": "#A8D5A9",
+        "2B": "#A8D5A9",
+        "3B": "#A8D5A9",
+        SS: "#A8D5A9",
+        LF: "#B4D4E7",
+        CF: "#B4D4E7",
+        RF: "#B4D4E7",
+        DH: "#E2B8C6",
+        EP: "#E2B8C6"
       };
 
-      // 3. 좌측 타순 리스트 (좌우 폭 축소: 380px / 타순 + 이름 + 포지션만 깔끔하게 표기)
+      // 3. 좌측 타순 리스트 (좌우폭 380px: 타순 + 이름 + 포지션)
       const leftX = 48;
       const leftW = 380;
 
@@ -964,23 +1105,23 @@
         ctx.fillStyle = "#FFFFFF";
         drawRoundRect(ctx, leftX, y, leftW, 88, 20);
         ctx.fill();
-        ctx.strokeStyle = "#D8CCB8";
+        ctx.strokeStyle = "#DFD4C0";
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
         // 타순 원형 뱃지
-        ctx.fillStyle = "#FCE19C";
+        ctx.fillStyle = "#F5D79E";
         ctx.beginPath();
         ctx.arc(leftX + 42, y + 44, 22, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#4A3B28";
+        ctx.fillStyle = "#4A3A24";
         ctx.font = "bold 24px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(`${i + 1}`, leftX + 42, y + 52);
         ctx.textAlign = "left";
 
         // 선수 이름
-        ctx.fillStyle = "#1E293B";
+        ctx.fillStyle = "#222E26";
         ctx.font = "bold 31px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
         ctx.fillText(cleanName || "공석", leftX + 82, y + 55);
 
@@ -988,63 +1129,27 @@
         ctx.fillStyle = POS_COLORS[p.pos] || "#CBD5E1";
         drawRoundRect(ctx, leftX + leftW - 102, y + 20, 84, 48, 15);
         ctx.fill();
-        ctx.fillStyle = "#1E293B";
+        ctx.fillStyle = "#1E2923";
         ctx.font = "bold 24px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(p.pos, leftX + leftW - 60, y + 53);
         ctx.textAlign = "left";
       });
 
-      // 4. 우측 수비 그라운드 일러스트 (가로폭 확장: 580px, 위에 원형 선수 사진 표시)
-      const gx = 452, gy = 212, gw = 580, gh = 720;
-      ctx.fillStyle = "#7EC876"; // 한 톤 진해진 플랫 잔디색
-      drawRoundRect(ctx, gx, gy, gw, gh, 26);
-      ctx.fill();
-      ctx.strokeStyle = "#5DA856";
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
+      // 4. 우측 부채꼴 야구장 그라운드 일러스트
+      const apexX = 742;
+      const apexY = 890;
+      const fieldRadius = 560;
+      const { homeY } = drawFanBaseballField(ctx, apexX, apexY, fieldRadius);
 
-      // 내야 흙 부채꼴 (진한 황토/살구 플랫톤)
-      const homeX = gx + gw / 2; // 742
-      const homeY = gy + 595;    // 807
-      ctx.fillStyle = "#E6B87D";
-      ctx.beginPath();
-      ctx.moveTo(homeX, homeY + 22);
-      ctx.arc(homeX, homeY - 25, 290, Math.PI * 1.24, Math.PI * 1.76);
-      ctx.closePath();
-      ctx.fill();
+      // 선공(1루) / 후공(3루) 더그아웃 배지 (부채꼴 좌/우 파울라인 바깥쪽 하단 배치)
+      const dugoutW = 136;
+      const dugoutH = 54;
+      const dugoutX = isFirst ? apexX + 128 : apexX - 128 - dugoutW;
+      const dugoutY = homeY - 26;
 
-      // 내야 잔디 다이아몬드
-      ctx.fillStyle = "#7EC876";
-      ctx.beginPath();
-      ctx.moveTo(homeX, homeY - 52);
-      ctx.lineTo(homeX + 125, homeY - 177);
-      ctx.lineTo(homeX, homeY - 302);
-      ctx.lineTo(homeX - 125, homeY - 177);
-      ctx.closePath();
-      ctx.fill();
-
-      // 파울 라인 & 베이스 라인
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(homeX, homeY);
-      ctx.lineTo(homeX + 230, homeY - 230);
-      ctx.moveTo(homeX, homeY);
-      ctx.lineTo(homeX - 230, homeY - 230);
-      ctx.stroke();
-
-      // 투수 마운드 원
-      ctx.fillStyle = "#E6B87D";
-      ctx.beginPath();
-      ctx.arc(homeX, homeY - 177, 28, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 선공(1루) / 후공(3루) 더그아웃 배지
-      const dugoutX = isFirst ? gx + gw - 156 : gx + 16;
-      const dugoutY = homeY - 48;
-      ctx.fillStyle = isFirst ? "#F06A43" : "#2998D8";
-      drawRoundRect(ctx, dugoutX, dugoutY, 140, 56, 14);
+      ctx.fillStyle = isFirst ? "#E06D44" : "#3E89B8";
+      drawRoundRect(ctx, dugoutX, dugoutY, dugoutW, dugoutH, 14);
       ctx.fill();
       ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 2.5;
@@ -1053,123 +1158,137 @@
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 18px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(isFirst ? "1루 A-mens" : "3루 A-mens", dugoutX + 70, dugoutY + 24);
+      ctx.fillText(isFirst ? "1루 A-mens" : "3루 A-mens", dugoutX + dugoutW / 2, dugoutY + 23);
       ctx.font = "bold 15px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-      ctx.fillText(isFirst ? "(선공)" : "(후공)", dugoutX + 70, dugoutY + 45);
+      ctx.fillText(isFirst ? "(선공)" : "(후공)", dugoutX + dugoutW / 2, dugoutY + 43);
       ctx.textAlign = "left";
 
-      // 그라운드 위 포지션별 원형 선수 사진 + 이름표 배치
+      // 5. 그라운드 위 수비 포지션 + 우측 하단 DH 배치
+      // 아바타+라벨 묶음의 중심 좌표 (fx, fy)
       const fieldCoords = {
-        CF: [homeX, gy + 82],
-        LF: [gx + 115, gy + 150],
-        RF: [gx + gw - 115, gy + 150],
-        SS: [homeX - 96, homeY - 275],
-        "2B": [homeX + 96, homeY - 275],
-        "3B": [homeX - 165, homeY - 170],
-        "1B": [homeX + 165, homeY - 170],
-        P: [homeX, homeY - 172],
-        C: [homeX, homeY + 32]
+        CF: [apexX, 425],
+        LF: [575, 495],
+        RF: [909, 495],
+        SS: [655, 595],
+        "2B": [829, 595],
+        "3B": [585, 695],
+        "1B": [899, 695],
+        P: [apexX, 705],
+        C: [apexX, 855]
       };
 
-      Object.entries(fieldCoords).forEach(([pos, [fx, fy]]) => {
-        const found = state.lineup.find((p) => p.pos === pos);
-        const pName = found && found.name.trim() ? found.name.trim() : "-";
-        const avatarR = 34;
+      // DH(또는 EP) 선수가 라인업에 있으면 우측 하단(1루 외측 하단 여백)에 단독 배치
+      const dhPlayers = state.lineup.filter((p) => p.pos === "DH" || p.pos === "EP");
+      if (dhPlayers.length > 0) {
+        dhPlayers.forEach((dhP, idx) => {
+          fieldCoords[`__DH_${idx}`] = [962, 875 - idx * 105];
+        });
+      }
 
-        // 1) 원형 사진 (아바타 중심: fy - 18)
-        const ay = fy - 18;
+      function drawPlayerPin(fx, fy, posLabel, playerName) {
+        const avatarR = 32;
+        const ay = fy - 16;
+
         ctx.save();
         ctx.beginPath();
         ctx.arc(fx, ay, avatarR, 0, Math.PI * 2);
         ctx.closePath();
         ctx.clip();
 
-        if (pName !== "-" && loadedImgs[pName]) {
-          ctx.drawImage(loadedImgs[pName], fx - avatarR, ay - avatarR, avatarR * 2, avatarR * 2);
+        if (playerName && loadedImgs[playerName]) {
+          ctx.drawImage(loadedImgs[playerName], fx - avatarR, ay - avatarR, avatarR * 2, avatarR * 2);
         } else {
-          ctx.fillStyle = "#F4EDE0";
+          ctx.fillStyle = "#F7F3EA";
           ctx.fillRect(fx - avatarR, ay - avatarR, avatarR * 2, avatarR * 2);
-          ctx.fillStyle = "#5C4E3C";
-          ctx.font = "bold 21px sans-serif";
+          ctx.fillStyle = "#4A5D4E";
+          ctx.font = "bold 20px sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(pName !== "-" ? pName.slice(-2) : pos, fx, ay + 7);
+          ctx.fillText(playerName ? playerName.slice(-2) : posLabel, fx, ay + 7);
           ctx.textAlign = "left";
         }
         ctx.restore();
 
-        // 원형 테두리 (깔끔한 흰색 + 짙은 외곽선)
+        // 원형 테두리
         ctx.strokeStyle = "#FFFFFF";
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(fx, ay, avatarR, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = "#3B4A5A";
+        ctx.strokeStyle = "#3A5A40";
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(fx, ay, avatarR + 1.5, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 2) 하단 이름표 스티커 (포지션 + 이름)
-        const tagW = 114, tagH = 34;
-        const tagY = ay + avatarR - 6;
-        ctx.fillStyle = "#FFFDF8";
-        drawRoundRect(ctx, fx - tagW / 2, tagY, tagW, tagH, 11);
+        // 하단 이름표 스티커
+        const tagW = 112, tagH = 32;
+        const tagY = ay + avatarR - 5;
+        ctx.fillStyle = posLabel === "DH" || posLabel === "EP" ? "#FCE8EE" : "#FFFDF8";
+        drawRoundRect(ctx, fx - tagW / 2, tagY, tagW, tagH, 10);
         ctx.fill();
-        ctx.strokeStyle = "#3B4A5A";
+        ctx.strokeStyle = "#3A5A40";
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        ctx.fillStyle = "#1E293B";
+        ctx.fillStyle = "#1E2923";
         ctx.font = "bold 17px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`${pos} ${pName}`, fx, tagY + 23);
+        ctx.fillText(`${posLabel} ${playerName || "-"}`, fx, tagY + 22);
         ctx.textAlign = "left";
+      }
+
+      // 9개 수비 포지션 그리기
+      ["CF", "LF", "RF", "SS", "2B", "3B", "1B", "P", "C"].forEach((pos) => {
+        const [fx, fy] = fieldCoords[pos];
+        const found = state.lineup.find((p) => p.pos === pos);
+        const pName = found && found.name.trim() ? found.name.trim() : "";
+        drawPlayerPin(fx, fy, pos, pName);
       });
 
-      // 5. 우측 하단: 벤치 & 지명타자 메모장 카드 (진해진 크림 옐로우)
-      ctx.fillStyle = "#FCEFB4";
+      // 우측 하단 DH(지명타자) 그리기
+      dhPlayers.forEach((dhP, idx) => {
+        const [fx, fy] = fieldCoords[`__DH_${idx}`];
+        drawPlayerPin(fx, fy, dhP.pos, (dhP.name || "").trim());
+      });
+
+      // 6. 우측 하단: 벤치 / 후보 명단 카드 (DH 제외, 순수 후보 명단만 표시)
+      ctx.fillStyle = "#F5E8C7";
       drawRoundRect(ctx, 452, 954, 580, 268, 26);
       ctx.fill();
-      ctx.strokeStyle = "#D9C37C";
+      ctx.strokeStyle = "#D4BC8B";
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = "#524224";
+      ctx.fillStyle = "#544328";
       ctx.font = "bold 25px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-      ctx.fillText("📋 벤치 / 지명타자", 482, 1000);
+      ctx.fillText("📋 벤치 / 후보 명단", 482, 1000);
 
-      const extraPlayers = [
-        ...state.lineup
-          .filter((p) => (p.pos === "DH" || p.pos === "EP") && p.name.trim())
-          .map((p) => `${p.pos} · ${p.name.trim()}`),
-        ...state.bench.filter((b) => b.trim()).map((b) => `후보 · ${b.trim()}`)
-      ];
+      const benchPlayers = state.bench.filter((b) => b.trim()).map((b) => b.trim());
 
-      ctx.fillStyle = "#2E281E";
+      ctx.fillStyle = "#2E261A";
       ctx.font = "bold 23px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-      if (extraPlayers.length === 0) {
-        ctx.fillStyle = "#857659";
+      if (benchPlayers.length === 0) {
+        ctx.fillStyle = "#8A7A5E";
         ctx.fillText("등록된 후보 없음", 482, 1048);
       } else {
-        // 2열로 깔끔하게 배치
-        extraPlayers.slice(0, 6).forEach((txt, idx) => {
+        benchPlayers.slice(0, 6).forEach((name, idx) => {
           const col = idx % 2;
           const row = Math.floor(idx / 2);
-          ctx.fillText(`• ${txt}`, 482 + col * 265, 1048 + row * 48);
+          ctx.fillText(`• ${name}`, 482 + col * 265, 1048 + row * 48);
         });
       }
 
-      // 6. 하단 응원 문구 배너
-      ctx.fillStyle = "#E6DEC8";
+      // 7. 하단 응원 문구 배너
+      ctx.fillStyle = "#E8E1D1";
       drawRoundRect(ctx, 48, 1252, 984, 150, 24);
       ctx.fill();
 
-      ctx.fillStyle = "#2C3A47";
+      ctx.fillStyle = "#243B2A";
       ctx.font = "bold 28px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("오늘도 부상 없이 즐겁게 파이팅! ⚾ A-mens", 540, 1322);
-      ctx.fillStyle = "#5C6873";
+      ctx.fillStyle = "#526656";
       ctx.font = "bold 21px sans-serif";
       ctx.fillText(`더그아웃 위치: ${isFirst ? "1루 측 (선공)" : "3루 측 (후공)"}`, 540, 1364);
       ctx.textAlign = "left";
