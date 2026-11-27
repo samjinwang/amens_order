@@ -1,757 +1,1110 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#07142b">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>A-mens 라인업 생성기</title>
-  <link rel="manifest" href="manifest.json">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
     :root {
-      --navy: #07142b;
-      --card: #102344;
-      --accent: #62c9ff;
-      --btn: #1c60bc;
-      --text: #f5f8fc;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --accent: #38bdf8;
+      --accent-active: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
     }
-    * { box-sizing: border-box; font-family: 'Noto Sans KR', sans-serif; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; padding: 12px;
-      background-color: var(--navy); color: var(--text);
-      padding-bottom: 60px;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 12px 92px;
+      max-width: 520px;
+      margin-inline: auto;
     }
-    .header-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      margin: 4px 0 14px;
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
     }
-    h1 { font-size: 19px; color: var(--accent); margin: 0; }
-    .btn-photo-mgr {
-      background: #1a3a6c; color: #fff; border: 1px solid var(--accent);
-      border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    header h1 {
+      font-size: 1.12rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
-    .section {
-      background: var(--card); border-radius: 14px; padding: 14px;
-      margin-bottom: 14px; border: 1px solid rgba(98, 201, 255, 0.3);
+    .badge {
+      font-size: 0.72rem;
+      background: #0284c7;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
     }
-    .section-title {
-      font-size: 15px; font-weight: 700; color: var(--accent);
-      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    .header-actions {
+      display: flex;
+      gap: 6px;
     }
-    .input-group { display: flex; flex-direction: column; gap: 8px; }
-    .input-row { display: flex; gap: 6px; align-items: center; }
-    input[type="text"], select {
-      background: #061022; color: #fff; border: 1px solid #2b4c7e;
-      border-radius: 8px; padding: 8px 10px; font-size: 14px; width: 100%;
-    }
-    
-    /* 타순 번호 배지 (터치해서 교체 가능) */
-    .order-badge {
-      background: var(--btn); color: #fff; font-weight: 700; font-size: 14px;
-      min-width: 34px; height: 35px; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-      cursor: pointer; border: 1px solid transparent; transition: all 0.2s;
-    }
-    .order-badge:active { transform: scale(0.92); }
-    .order-badge.selected {
-      background: #ff7b25; border-color: #fff; box-shadow: 0 0 10px rgba(255,123,37,0.8);
-    }
-
-    .pos-select { width: 78px; flex-shrink: 0; text-align: center; font-weight: 700; }
-    .file-label {
-      background: #1a3a6c; color: #bfe4ff; padding: 8px 10px;
-      border-radius: 8px; font-size: 12px; white-space: nowrap; cursor: pointer;
-      border: 1px solid #3c6ca8; text-align: center; min-width: 64px; flex-shrink: 0;
-    }
-    .file-label.has-file { background: #196b38; color: #fff; border-color: #2ea85c; }
-    input[type="file"] { display: none; }
-    .bench-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .btn-main {
-      width: 100%; background: linear-gradient(135deg, #1c60bc, #0e428c);
-      color: #fff; border: 2px solid var(--accent); border-radius: 12px;
-      padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer;
-      margin-top: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    button {
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
     }
     .btn-sub {
-      flex: 1; background: #19325c; color: #fff; border: 1px solid var(--accent);
-      border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      padding: 7px 10px;
+      font-size: 0.8rem;
     }
-    #preview-area { display: none; text-align: center; margin-top: 16px; }
-    #result-img { width: 100%; max-width: 480px; border-radius: 12px; border: 2px solid var(--accent); }
-    .action-row { display: flex; gap: 10px; margin-top: 10px; }
-    .hint { font-size: 12px; color: #9ab4d4; margin-top: 4px; }
 
-    /* 사진 관리 모달 스타일 */
-    .modal-overlay {
-      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.78); z-index: 1000;
-      justify-content: center; align-items: center; padding: 14px;
+    /* 상단 경기 정보 영역 */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
     }
-    .modal-box {
-      background: var(--card); border: 2px solid var(--accent); border-radius: 16px;
-      width: 100%; max-width: 460px; max-height: 85vh; display: flex; flex-direction: column;
+    .field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+    .meta-grid input[type="date"],
+    .meta-grid input[type="text"] {
+      width: 100%;
+      height: 38px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color-scheme: dark;
+    }
+    .meta-grid input.error-ring {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+    }
+
+    /* 선공 / 후공 토글 */
+    .inning-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .inning-btn {
+      height: 38px;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      transition: all 0.15s;
+    }
+    .inning-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+
+    .swap-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .swap-hint.active {
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--accent-active);
+    }
+    .section-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 12px 2px 6px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    .lineup-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 36px 36px 1fr 78px;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 6px 8px;
+      border-radius: 10px;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .row.selected {
+      border-color: var(--accent-active);
+      background: #292524;
+      transform: scale(1.01);
+    }
+    .order-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.9rem;
+      border: 1px solid var(--card-border);
+    }
+    .row.selected .order-btn {
+      background: var(--accent-active);
+      color: #0f172a;
+      border-color: var(--accent-active);
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .row input[type="text"], .row select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 7px 8px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+    }
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .bench-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 6px 8px;
+      border-radius: 9px;
+    }
+    .bench-item input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+    }
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--card-border);
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      z-index: 20;
+    }
+    .bottom-bar button {
+      flex: 1;
+      max-width: 245px;
+      padding: 12px;
+      font-size: 0.92rem;
+      border-radius: 10px;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-share { background: #fee500; color: #191919; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
       padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
     .modal-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #2b4c7e;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
     }
-    .modal-body { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-    .roster-item {
-      display: flex; align-items: center; justify-content: space-between;
-      background: #061022; padding: 8px 12px; border-radius: 10px; border: 1px solid #233e68;
+    .add-member-box {
+      padding: 12px 14px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .roster-info { display: flex; align-items: center; gap: 10px; }
-    .roster-thumb {
-      width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
-      border: 2px solid var(--accent); background: #102344;
+    .add-member-row {
+      display: flex;
+      gap: 6px;
     }
-    .roster-actions { display: flex; gap: 6px; }
+    .add-member-row input[type="text"] {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .file-pick-label {
+      background: #334155;
+      color: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-add-submit {
+      background: var(--accent);
+      color: #0f172a;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.83rem;
+      padding: 20px 0;
+    }
+    .photo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      padding: 8px 10px;
+      border-radius: 9px;
+      gap: 8px;
+    }
+    .photo-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .photo-btns {
+      display: flex;
+      gap: 6px;
+    }
     .btn-xs {
-      background: #1c60bc; color: #fff; border: none; border-radius: 6px;
-      padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      border-radius: 6px;
     }
-    .btn-xs.reset { background: #5a2e38; color: #ffccd5; }
+    .btn-upload { background: #0284c7; color: #fff; }
+    .btn-del { background: #7f1d1d; color: #fecaca; }
+    canvas { display: none; }
   </style>
 </head>
 <body>
+  <header>
+    <h1>⚾ A-mens 라인업 <span class="badge">토요C1</span></h1>
+    <div class="header-actions">
+      <button class="btn-sub" onclick="openPhotoModal()">📷 팀원 사진 관리</button>
+      <button class="btn-sub" onclick="resetLineup()">초기화</button>
+    </div>
+  </header>
 
-  <div class="header-bar">
-    <h1>⚾ A-mens 라인업 생성기</h1>
-    <button class="btn-photo-mgr" onclick="openPhotoModal()">📸 팀원 사진 관리</button>
-  </div>
-
-  <!-- 1. 경기 정보 -->
-  <div class="section">
-    <div class="section-title">경기 정보</div>
-    <div class="input-group">
-      <input type="text" id="matchup" value="A-MENS VS 상대팀" placeholder="대진 (예: A-MENS VS 상대팀)">
-      <input type="text" id="datetime" value="10월 25일 10시 경기" placeholder="경기 일시">
+  <div class="meta-grid">
+    <div class="field-box">
+      <span class="field-label">경기 날짜 (필수)</span>
+      <input type="date" id="gameDate" />
+    </div>
+    <div class="field-box">
+      <span class="field-label">구장 / 상대팀</span>
+      <input type="text" id="opponent" placeholder="예: 명품구장 vs OO" />
     </div>
   </div>
 
-  <!-- 2. 선발 라인업 (1~10번) -->
-  <div class="section">
-    <div class="section-title">
-      <span>선발 라인업 (STARTING ORDER)</span>
-      <span id="swap-guide" style="font-size:11px; font-weight:normal; color:#62c9ff;">번호를 눌러 교체하세요</span>
-    </div>
-    <div class="input-group" id="starter-list"></div>
-    <datalist id="roster-names"></datalist>
+  <div class="inning-bar">
+    <button type="button" id="btnFirst" class="inning-btn" onclick="setInningOrder('first')">
+      선공 (1루 더그아웃)
+    </button>
+    <button type="button" id="btnSecond" class="inning-btn" onclick="setInningOrder('second')">
+      후공 (3루 더그아웃)
+    </button>
   </div>
 
-  <!-- 3. 후보 선수 (최대 6명) -->
-  <div class="section">
-    <div class="section-title">후보 선수 (BENCH - 최대 6명)</div>
-    <div class="bench-grid" id="bench-list"></div>
+  <div id="swapHint" class="swap-hint">
+    💡 <strong>타순 번호</strong>를 터치한 뒤 다른 번호를 누르면 자리와 포지션이 맞교체됩니다.
   </div>
 
-  <button class="btn-main" id="generate-btn" onclick="makeLineup()">🎨 라인업 이미지 만들기</button>
+  <div class="section-title">
+    <span>선발 라인업 (1~10번)</span>
+    <span>포지션</span>
+  </div>
+  <div id="lineupList" class="lineup-list"></div>
 
-  <!-- 4. 결과 미리보기 및 저장/공유 -->
-  <div id="preview-area" class="section">
-    <div class="section-title">생성된 라인업 이미지</div>
-    <img id="result-img" alt="라인업 결과">
-    <p class="hint">💡 아래 버튼을 누르거나 이미지를 길게 눌러 저장하세요.</p>
-    <div class="action-row">
-      <button class="btn-sub" onclick="downloadImage()">📥 이미지 다운로드</button>
-      <button class="btn-sub" style="background:#1c60bc;" onclick="shareImage()">📤 카톡 공유 / 저장</button>
-    </div>
+  <div class="section-title">
+    <span>벤치 / 후보 명단 (최대 6명)</span>
+  </div>
+  <div id="benchGrid" class="bench-grid"></div>
+
+  <datalist id="memberSuggestions"></datalist>
+
+  <div class="bottom-bar">
+    <button class="btn-primary" onclick="exportImage(false)">📥 이미지 저장</button>
+    <button class="btn-share" onclick="exportImage(true)">💬 카카오톡 공유</button>
   </div>
 
   <!-- 팀원 사진 관리 모달 -->
-  <div class="modal-overlay" id="photo-modal">
-    <div class="modal-box">
+  <div id="photoModal" class="modal-backdrop">
+    <div class="modal">
       <div class="modal-header">
-        <span style="font-size:16px; font-weight:700; color:var(--accent);">📸 팀원별 사진 변경 / 관리</span>
-        <button class="btn-xs" style="background:#2b4c7e;" onclick="closePhotoModal()">닫기 ✕</button>
+        <span>팀원 사진 관리</span>
+        <button class="btn-sub" onclick="closePhotoModal()">닫기</button>
       </div>
-      <div style="font-size:12px; color:#9ab4d4; margin-bottom:10px;">
-        등록된 사진을 언제든 다시 <b>[사진 업로드]</b>하여 새로운 이미지로 재변경할 수 있습니다.
+      <div class="add-member-box">
+        <div class="add-member-row">
+          <input type="text" id="newMemberName" placeholder="새 팀원 이름 입력" />
+          <label class="file-pick-label">
+            <span id="newFileLabel">사진 선택</span>
+            <input type="file" id="newMemberFile" accept="image/*" style="display:none" onchange="previewNewFileName(event)" />
+          </label>
+          <button class="btn-add-submit" onclick="addNewMemberPhoto()">추가</button>
+        </div>
       </div>
-      <div class="modal-body" id="modal-roster-list"></div>
+      <div id="photoList" class="modal-body"></div>
     </div>
   </div>
 
-  <canvas id="lineupCanvas" width="1024" height="1536" style="display:none;"></canvas>
+  <canvas id="lineupCanvas" width="1080" height="1520"></canvas>
 
-<script>
-const TEAM_ROSTER = [
-  { full: "김수현", short: "수현", file: "김수현.jpg" },
-  { full: "김지한", short: "지한", file: "김지한.jpg" },
-  { full: "김찬송", short: "찬송", file: "김찬송.jpg" },
-  { full: "김태환", short: "태환", file: "김태환.jpg" },
-  { full: "나종식", short: "종식", file: "나종식.jpg" },
-  { full: "노승철", short: "승철", file: "노승철.jpg" },
-  { full: "박동휘", short: "동휘", file: "박동휘.jpg" },
-  { full: "설은석", short: "은석", file: "설은석.jpg" },
-  { full: "윤시몬", short: "시몬", file: "윤시몬.jpg" },
-  { full: "이사야", short: "사야", file: "이사야.jpg" },
-  { full: "이진우", short: "진우", file: "이진우.jpeg" },
-  { full: "임동수", short: "동수", file: "임동수.jpg" },
-  { full: "임재충", short: "재충", file: "임재충.png" },
-  { full: "전홍표", short: "홍표", file: "전홍표.jpg" },
-  { full: "최준호", short: "준호", file: "최준호.jpg" }
-];
+  <script>
+    const POSITIONS = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH", "EP"];
 
-const FIELD_POSITIONS = {
-  "LF": [145, 505], "CF": [512, 455], "RF": [875, 505],
-  "3B": [155, 805], "SS": [350, 705], "2B": [675, 705], "1B": [865, 805],
-  "P":  [512, 930], "C":  [512, 1185], "DH": [855, 1135]
-};
-const POS_LIST = ["LF","CF","RF","3B","SS","2B","1B","P","C","DH"];
-const DEFAULT_POS = ["LF","CF","RF","1B","2B","3B","SS","C","P","DH"];
-const DEFAULT_NAMES = ["김찬송","전홍표","박동휘","이진우","김태환","임동수","윤시몬","노승철","김지한","임재충"];
+    const DEFAULT_LINEUP = [
+      { name: "김찬송", pos: "CF" },
+      { name: "전홍표", pos: "2B" },
+      { name: "박동휘", pos: "SS" },
+      { name: "이진우", pos: "1B" },
+      { name: "김태환", pos: "P" },
+      { name: "임동수", pos: "3B" },
+      { name: "윤시몬", pos: "C" },
+      { name: "노승철", pos: "LF" },
+      { name: "김지한", pos: "RF" },
+      { name: "임재충", pos: "DH" }
+    ];
 
-const PHOTO_SIZE = 98;
-const CARD_W = 174;
-const CARD_H = 52;
+    const DEFAULT_BENCH = ["설은석", "설유석", "박준하", "김효림", "", ""];
 
-const rowCustomPhotos = {};
-let selectedSwapIndex = null; // 타순 교체를 위해 먼저 선택된 번호 인덱스
+    const STORAGE_KEY_LINEUP = "amens_lineup_v2";
+    const STORAGE_KEY_PHOTOS = "amens_photos_v2";
 
-let savedMemberPhotos = {};
-try {
-  savedMemberPhotos = JSON.parse(localStorage.getItem('amens_member_photos') || '{}');
-} catch (e) {
-  savedMemberPhotos = {};
-}
+    let state = loadState();
+    let selectedIdx = null;
 
-function initUI() {
-  const dataList = document.getElementById('roster-names');
-  TEAM_ROSTER.forEach(m => {
-    const opt = document.createElement('option');
-    opt.value = m.full;
-    dataList.appendChild(opt);
-  });
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_LINEUP));
+        if (saved && Array.isArray(saved.lineup) && saved.lineup.length === 10) {
+          return {
+            gameDate: saved.gameDate || "",
+            opponent: saved.opponent ?? "명품구장",
+            inningOrder: saved.inningOrder || "first",
+            lineup: saved.lineup,
+            bench: Array.isArray(saved.bench) ? saved.bench : [...DEFAULT_BENCH]
+          };
+        }
+      } catch (e) {}
+      return {
+        gameDate: "", // default 미입력
+        opponent: "명품구장",
+        inningOrder: "first",
+        lineup: JSON.parse(JSON.stringify(DEFAULT_LINEUP)),
+        bench: [...DEFAULT_BENCH]
+      };
+    }
 
-  renderStarterRows();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_LINEUP, JSON.stringify(state));
+    }
 
-  const benchContainer = document.getElementById('bench-list');
-  for (let i = 0; i < 6; i++) {
-    const row = document.createElement('div');
-    row.className = 'input-row';
-    const posOptions = `<option value="">POS</option>` + POS_LIST.map(p => `<option value="${p}">${p}</option>`).join('');
-    row.innerHTML = `
-      <input type="text" id="bname-${i}" list="roster-names" placeholder="후보${i+1} 이름">
-      <select id="bpos-${i}" style="width:72px; flex-shrink:0;">${posOptions}</select>
-    `;
-    benchContainer.appendChild(row);
-  }
-}
+    function loadPhotos() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_PHOTOS)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
 
-// 선발 라인업 10개 행 렌더링
-function renderStarterRows() {
-  const starterContainer = document.getElementById('starter-list');
-  
-  const currentData = [];
-  for (let i = 0; i < 10; i++) {
-    const posEl = document.getElementById(`pos-${i}`);
-    const nameEl = document.getElementById(`name-${i}`);
-    currentData.push({
-      pos: posEl ? posEl.value : DEFAULT_POS[i],
-      name: nameEl ? nameEl.value : DEFAULT_NAMES[i]
+    function savePhotos(photos) {
+      localStorage.setItem(STORAGE_KEY_PHOTOS, JSON.stringify(photos));
+    }
+
+    function getAvatarHTML(name, photos) {
+      const cleanName = (name || "").trim();
+      if (cleanName && photos[cleanName]) {
+        return `<img src="${photos[cleanName]}" alt="${cleanName}" />`;
+      }
+      return cleanName ? cleanName.slice(-2) : "-";
+    }
+
+    function updateDatalist(photos) {
+      const dl = document.getElementById("memberSuggestions");
+      const names = new Set([
+        ...Object.keys(photos),
+        ...DEFAULT_LINEUP.map((p) => p.name),
+        ...DEFAULT_BENCH.filter(Boolean)
+      ]);
+      dl.innerHTML = Array.from(names)
+        .map((n) => `<option value="${n}"></option>`)
+        .join("");
+    }
+
+    function render() {
+      const dateInput = document.getElementById("gameDate");
+      dateInput.value = state.gameDate || "";
+      if (state.gameDate) dateInput.classList.remove("error-ring");
+
+      document.getElementById("opponent").value = state.opponent || "";
+
+      document.getElementById("btnFirst").classList.toggle("active", state.inningOrder === "first");
+      document.getElementById("btnSecond").classList.toggle("active", state.inningOrder === "second");
+
+      const photos = loadPhotos();
+      updateDatalist(photos);
+
+      const listEl = document.getElementById("lineupList");
+      listEl.innerHTML = "";
+
+      state.lineup.forEach((player, idx) => {
+        const row = document.createElement("div");
+        row.className = "row" + (selectedIdx === idx ? " selected" : "");
+
+        const optionsHTML = POSITIONS.map(
+          (p) => `<option value="${p}" ${player.pos === p ? "selected" : ""}>${p}</option>`
+        ).join("");
+
+        row.innerHTML = `
+          <button class="order-btn" onclick="handleOrderClick(${idx})">${idx + 1}</button>
+          <div class="avatar" id="avatar-lineup-${idx}">${getAvatarHTML(player.name, photos)}</div>
+          <input type="text" list="memberSuggestions" value="${player.name}" placeholder="선수 이름"
+            oninput="updatePlayerName(${idx}, this.value)" />
+          <select onchange="updatePlayerPos(${idx}, this.value)">${optionsHTML}</select>
+        `;
+        listEl.appendChild(row);
+      });
+
+      const benchEl = document.getElementById("benchGrid");
+      benchEl.innerHTML = "";
+      state.bench.forEach((bName, bIdx) => {
+        const item = document.createElement("div");
+        item.className = "bench-item";
+        item.innerHTML = `
+          <div class="avatar" id="avatar-bench-${bIdx}" style="width:28px;height:28px;font-size:0.7rem;">${getAvatarHTML(bName, photos)}</div>
+          <input type="text" list="memberSuggestions" value="${bName}" placeholder="후보 ${bIdx + 1}"
+            oninput="updateBench(${bIdx}, this.value)" />
+        `;
+        benchEl.appendChild(item);
+      });
+
+      const hintEl = document.getElementById("swapHint");
+      if (selectedIdx !== null) {
+        hintEl.classList.add("active");
+        hintEl.innerHTML = `🔄 <strong>${selectedIdx + 1}번 (${state.lineup[selectedIdx].name || "공석"})</strong> 선택됨 — 맞바꿀 타순 번호를 누르세요.`;
+      } else {
+        hintEl.classList.remove("active");
+        hintEl.innerHTML = `💡 <strong>타순 번호</strong>를 터치한 뒤 다른 번호를 누르면 자리와 포지션이 맞교체됩니다.`;
+      }
+    }
+
+    function setInningOrder(order) {
+      state.inningOrder = order;
+      saveState();
+      render();
+    }
+
+    function handleOrderClick(idx) {
+      if (selectedIdx === null) {
+        selectedIdx = idx;
+      } else if (selectedIdx === idx) {
+        selectedIdx = null;
+      } else {
+        const temp = state.lineup[selectedIdx];
+        state.lineup[selectedIdx] = state.lineup[idx];
+        state.lineup[idx] = temp;
+        selectedIdx = null;
+        saveState();
+      }
+      render();
+    }
+
+    function updatePlayerName(idx, val) {
+      state.lineup[idx].name = val;
+      saveState();
+      const photos = loadPhotos();
+      const av = document.getElementById(`avatar-lineup-${idx}`);
+      if (av) av.innerHTML = getAvatarHTML(val, photos);
+    }
+
+    function updatePlayerPos(idx, val) {
+      state.lineup[idx].pos = val;
+      saveState();
+    }
+
+    function updateBench(idx, val) {
+      state.bench[idx] = val;
+      saveState();
+      const photos = loadPhotos();
+      const av = document.getElementById(`avatar-bench-${idx}`);
+      if (av) av.innerHTML = getAvatarHTML(val, photos);
+    }
+
+    document.getElementById("gameDate").addEventListener("change", (e) => {
+      state.gameDate = e.target.value;
+      e.target.classList.remove("error-ring");
+      saveState();
     });
-  }
 
-  starterContainer.innerHTML = '';
-  for (let i = 0; i < 10; i++) {
-    const row = document.createElement('div');
-    row.className = 'input-row';
-    const posOptions = POS_LIST.map(p => `<option value="${p}" ${p === currentData[i].pos ? 'selected' : ''}>${p}</option>`).join('');
-    
-    // 선택된 배지일 경우 강조 클래스 추가
-    const isSelected = (selectedSwapIndex === i);
-    
-    row.innerHTML = `
-      <div class="order-badge ${isSelected ? 'selected' : ''}" onclick="handleBadgeClick(${i})" title="클릭해서 다른 번호와 교체">${i + 1}</div>
-      <select class="pos-select" id="pos-${i}">${posOptions}</select>
-      <input type="text" id="name-${i}" list="roster-names" value="${currentData[i].name}" placeholder="선수 이름">
-      <label class="file-label" id="label-${i}">
-        ${rowCustomPhotos[i] ? '변경됨✓' : '사진변경'}
-        <input type="file" accept="image/*" onchange="handleRowFile(${i}, this)">
-      </label>
-    `;
-    starterContainer.appendChild(row);
-  }
-}
+    document.getElementById("opponent").addEventListener("input", (e) => {
+      state.opponent = e.target.value;
+      saveState();
+    });
 
-// 타순 번호 배지를 눌렀을 때의 교체(Swap) 로직
-function handleBadgeClick(index) {
-  const guideText = document.getElementById('swap-guide');
+    function resetLineup() {
+      if (!confirm("기본 선발 라인업으로 초기화할까요? (날짜도 비워집니다)")) return;
+      state.gameDate = "";
+      state.inningOrder = "first";
+      state.lineup = JSON.parse(JSON.stringify(DEFAULT_LINEUP));
+      state.bench = [...DEFAULT_BENCH];
+      selectedIdx = null;
+      saveState();
+      render();
+    }
 
-  if (selectedSwapIndex === null) {
-    // 1단계: 첫 번째 번호 선택
-    selectedSwapIndex = index;
-    guideText.textContent = `📍 ${index + 1}번 선택됨! 교체할 다른 번호를 누르세요.`;
-    guideText.style.color = '#ff7b25';
-    renderStarterRows();
-  } else if (selectedSwapIndex === index) {
-    // 자기 자신을 다시 누른 경우: 선택 취소
-    selectedSwapIndex = null;
-    guideText.textContent = "번호를 눌러 교체하세요";
-    guideText.style.color = '#62c9ff';
-    renderStarterRows();
-  } else {
-    // 2단계: 두 번째 번호 선택 완료 -> 데이터 교체 (Swap)
-    const firstIdx = selectedSwapIndex;
-    const secondIdx = index;
+    /* 1. 팀원 사진 관리 모달 (원하는 이름 & 사진 직접 추가/변경/삭제) */
+    function openPhotoModal() {
+      document.getElementById("newMemberName").value = "";
+      document.getElementById("newMemberFile").value = "";
+      document.getElementById("newFileLabel").textContent = "사진 선택";
+      renderPhotoList();
+      document.getElementById("photoModal").classList.add("open");
+    }
 
-    const rows = [];
-    for (let i = 0; i < 10; i++) {
-      rows.push({
-        pos: document.getElementById(`pos-${i}`).value,
-        name: document.getElementById(`name-${i}`).value
+    function closePhotoModal() {
+      document.getElementById("photoModal").classList.remove("open");
+      render();
+    }
+
+    function previewNewFileName(event) {
+      const file = event.target.files[0];
+      document.getElementById("newFileLabel").textContent = file ? "선택됨 ✔" : "사진 선택";
+    }
+
+    function resizeImageToDataURL(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const c = document.createElement("canvas");
+          c.width = 240;
+          c.height = 240;
+          const ctx = c.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 240, 240);
+          callback(c.toDataURL("image/jpeg", 0.85));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addNewMemberPhoto() {
+      const nameInput = document.getElementById("newMemberName");
+      const fileInput = document.getElementById("newMemberFile");
+      const name = nameInput.value.trim();
+      const file = fileInput.files[0];
+
+      if (!name) {
+        alert("추가할 팀원 이름을 입력해주세요.");
+        nameInput.focus();
+        return;
+      }
+      if (!file) {
+        alert("등록할 사진을 선택해주세요.");
+        return;
+      }
+
+      resizeImageToDataURL(file, (dataUrl) => {
+        const photos = loadPhotos();
+        photos[name] = dataUrl;
+        savePhotos(photos);
+        nameInput.value = "";
+        fileInput.value = "";
+        document.getElementById("newFileLabel").textContent = "사진 선택";
+        renderPhotoList();
       });
     }
 
-    // 이름 및 포지션 맞교환
-    const tempRow = rows[firstIdx];
-    rows[firstIdx] = rows[secondIdx];
-    rows[secondIdx] = tempRow;
+    function renderPhotoList() {
+      const photos = loadPhotos();
+      const container = document.getElementById("photoList");
+      const entries = Object.entries(photos);
 
-    // 일회성 업로드 사진(rowCustomPhotos)도 함께 맞교환
-    const tempPhoto = rowCustomPhotos[firstIdx];
-    rowCustomPhotos[firstIdx] = rowCustomPhotos[secondIdx];
-    rowCustomPhotos[secondIdx] = tempPhoto;
-
-    // DOM 값 반영
-    for (let i = 0; i < 10; i++) {
-      document.getElementById(`pos-${i}`).value = rows[i].pos;
-      document.getElementById(`name-${i}`).value = rows[i].name;
-    }
-
-    selectedSwapIndex = null;
-    guideText.textContent = `✨ ${firstIdx + 1}번과 ${secondIdx + 1}번 교체 완료!`;
-    guideText.style.color = '#4cd97b';
-    renderStarterRows();
-
-    setTimeout(() => {
-      guideText.textContent = "번호를 눌러 교체하세요";
-      guideText.style.color = '#62c9ff';
-    }, 2500);
-  }
-}
-
-function resizeImageFile(file, maxSize = 300) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.88));
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-async function handleRowFile(idx, input) {
-  const file = input.files[0];
-  if (!file) return;
-  const dataUrl = await resizeImageFile(file);
-  rowCustomPhotos[idx] = dataUrl;
-  const lbl = document.getElementById(`label-${idx}`);
-  lbl.textContent = "변경됨✓";
-  lbl.classList.add("has-file");
-}
-
-function findRosterMember(inputName) {
-  const clean = inputName.trim();
-  return TEAM_ROSTER.find(m => m.full === clean || m.short === clean);
-}
-
-function loadImg(src) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
-
-async function getPlayerPhoto(idx, name) {
-  if (rowCustomPhotos[idx]) {
-    return await loadImg(rowCustomPhotos[idx]);
-  }
-  const member = findRosterMember(name);
-  const key = member ? member.full : name.trim();
-
-  if (savedMemberPhotos[key]) {
-    return await loadImg(savedMemberPhotos[key]);
-  }
-
-  if (member) {
-    let img = await loadImg(encodeURIComponent(member.file));
-    if (img) return img;
-    img = await loadImg(`photos/${encodeURIComponent(member.file)}`);
-    if (img) return img;
-  }
-
-  const exts = ['jpg', 'jpeg', 'png'];
-  for (const ext of exts) {
-    let img = await loadImg(`${encodeURIComponent(name)}.${ext}`);
-    if (img) return img;
-    img = await loadImg(`photos/${encodeURIComponent(name)}.${ext}`);
-    if (img) return img;
-  }
-  return null;
-}
-
-/* ---------------- 팀원 사진 관리 모달 ---------------- */
-function openPhotoModal() {
-  renderModalRoster();
-  document.getElementById('photo-modal').style.display = 'flex';
-}
-
-function closePhotoModal() {
-  document.getElementById('photo-modal').style.display = 'none';
-}
-
-function renderModalRoster() {
-  const list = document.getElementById('modal-roster-list');
-  list.innerHTML = '';
-  TEAM_ROSTER.forEach((m) => {
-    const hasCustom = !!savedMemberPhotos[m.full];
-    const thumbSrc = hasCustom ? savedMemberPhotos[m.full] : m.file;
-    const item = document.createElement('div');
-    item.className = 'roster-item';
-    item.innerHTML = `
-      <div class="roster-info">
-        <img class="roster-thumb" src="${thumbSrc}" onerror="this.src='photos/${m.file}'" alt="${m.full}">
-        <div>
-          <div style="font-weight:700; font-size:14px;">${m.full} <span style="color:#9ab4d4; font-size:12px;">(${m.short})</span></div>
-          <div style="font-size:11px; color:${hasCustom ? '#4cd97b' : '#8fa8c8'};">
-            ${hasCustom ? '사용자 지정 사진 적용중 (재변경 가능)' : '기본 파일 (' + m.file + ')'}
-          </div>
-        </div>
-      </div>
-      <div class="roster-actions">
-        <label class="btn-xs">
-          ${hasCustom ? '재변경' : '사진 업로드'}
-          <input type="file" accept="image/*" onchange="updateMemberPhoto('${m.full}', this)">
-        </label>
-        ${hasCustom ? `<button class="btn-xs reset" onclick="resetMemberPhoto('${m.full}')">기본값</button>` : ''}
-      </div>
-    `;
-    list.appendChild(item);
-  });
-}
-
-async function updateMemberPhoto(fullName, input) {
-  const file = input.files[0];
-  if (!file) return;
-  const dataUrl = await resizeImageFile(file, 300);
-  savedMemberPhotos[fullName] = dataUrl;
-  try {
-    localStorage.setItem('amens_member_photos', JSON.stringify(savedMemberPhotos));
-  } catch (e) {
-    alert("저장 공간이 부족하여 일부 사진이 영구 저장되지 않을 수 있습니다.");
-  }
-  renderModalRoster();
-}
-
-function resetMemberPhoto(fullName) {
-  delete savedMemberPhotos[fullName];
-  localStorage.setItem('amens_member_photos', JSON.stringify(savedMemberPhotos));
-  renderModalRoster();
-}
-
-/* ---------------- 캔버스 드로잉 로직 ---------------- */
-function fontStr(size, weight = '700') {
-  return `${weight} ${size}px "Noto Sans KR", "Malgun Gothic", sans-serif`;
-}
-
-function fitFont(ctx, text, maxWidth, startSize = 28, minSize = 14) {
-  let size = startSize;
-  while (size >= minSize) {
-    ctx.font = fontStr(size);
-    if (ctx.measureText(text).width <= maxWidth) return size;
-    size--;
-  }
-  return minSize;
-}
-
-function centerText(ctx, box, text, size, fill, weight = '700') {
-  const [x1, y1, x2, y2] = box;
-  ctx.font = fontStr(size, weight);
-  ctx.fillStyle = fill;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x1 + (x2 - x1) / 2, y1 + (y2 - y1) / 2 + 1);
-}
-
-function drawRoundedRect(ctx, x1, y1, x2, y2, r, fill, stroke, lineWidth = 0) {
-  ctx.beginPath();
-  ctx.roundRect(x1, y1, x2 - x1, y2 - y1, r);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke && lineWidth > 0) {
-    ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke();
-  }
-}
-
-function drawBoxWithShadow(ctx, box, r = 24, fill = 'rgba(7,20,43,0.92)', stroke = '#62c9ff', lineWidth = 3) {
-  const [x1, y1, x2, y2] = box;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetX = 3;
-  ctx.shadowOffsetY = 8;
-  drawRoundedRect(ctx, x1, y1, x2, y2, r, fill, null, 0);
-  ctx.restore();
-  drawRoundedRect(ctx, x1, y1, x2, y2, r, null, stroke, lineWidth);
-}
-
-function drawCirclePhoto(ctx, img, cx, cy, size) {
-  const r = size / 2;
-  const outerR = (size + 10) / 2;
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(246,250,255,1)';
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, outerR - 2, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(96,205,255,0.75)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.clip();
-
-  const scale = Math.max(size / img.width, size / img.height);
-  const sw = size / scale;
-  const sh = size / scale;
-  const sx = (img.width - sw) / 2;
-  const sy = (img.height - sh) / 2;
-  ctx.drawImage(img, sx, sy, sw, sh, cx - r, cy - r, size, size);
-  ctx.restore();
-}
-
-async function makeLineup() {
-  const btn = document.getElementById('generate-btn');
-  btn.textContent = "⏳ 라인업 이미지 생성 중...";
-  btn.disabled = true;
-
-  try {
-    await document.fonts.ready;
-    const canvas = document.getElementById('lineupCanvas');
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, 1024, 1536);
-
-    const bg = await loadImg('background.png');
-    if (bg) {
-      ctx.drawImage(bg, 0, 0, 1024, 1536);
-    } else {
-      ctx.fillStyle = '#0b1d3a';
-      ctx.fillRect(0, 0, 1024, 1536);
-    }
-
-    const matchup = document.getElementById('matchup').value.trim();
-    const gameTime = document.getElementById('datetime').value.trim();
-
-    drawBoxWithShadow(ctx, [72, 252, 694, 340], 28, 'rgba(7,20,43,0.92)');
-    drawRoundedRect(ctx, 90, 270, 195, 320, 18, 'rgba(220,232,245,0.96)');
-    centerText(ctx, [90, 270, 195, 320], "MATCH", 22, '#0a1426');
-
-    let team1 = matchup, team2 = "";
-    if (matchup.toUpperCase().includes("VS")) {
-      const parts = matchup.split(/vs/i);
-      team1 = parts[0].trim();
-      team2 = parts.slice(1).join("VS").trim();
-    }
-
-    ctx.beginPath();
-    ctx.arc(369, 297, 37, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(18,84,182,0.96)';
-    ctx.fill();
-    ctx.strokeStyle = '#f6f9fd';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    centerText(ctx, [332, 260, 406, 334], "VS", 28, '#f5f8fc');
-
-    const t1Size = fitFont(ctx, team1, 115, 28, 14);
-    const t2Size = fitFont(ctx, team2, 260, 28, 14);
-    centerText(ctx, [205, 258, 330, 334], team1, t1Size, '#f5f8fc');
-    centerText(ctx, [408, 258, 680, 334], team2, t2Size, '#f5f8fc');
-
-    drawBoxWithShadow(ctx, [724, 252, 952, 340], 28, 'rgba(10,31,63,0.93)');
-    ctx.font = fontStr(18);
-    ctx.fillStyle = '#78cdff';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText("GAME TIME", 748, 270);
-
-    const timeSize = fitFont(ctx, gameTime, 180, 25, 14);
-    centerText(ctx, [740, 288, 936, 332], gameTime, timeSize, '#f5f8fc');
-
-    const players = [];
-    for (let i = 0; i < 10; i++) {
-      const name = document.getElementById(`name-${i}`).value.trim();
-      const pos = document.getElementById(`pos-${i}`).value.trim();
-      if (!name) continue;
-      const photoImg = await getPlayerPhoto(i, name);
-      players.push({ order: i + 1, name, position: pos, photoImg });
-    }
-
-    for (const p of players) {
-      if (!FIELD_POSITIONS[p.position]) continue;
-      const [x, y] = FIELD_POSITIONS[p.position];
-      const boxSize = PHOTO_SIZE + 10;
-      const cy = y - 85 + boxSize / 2;
-
-      if (p.photoImg) {
-        drawCirclePhoto(ctx, p.photoImg, x, cy, PHOTO_SIZE);
-      } else {
-        ctx.beginPath();
-        ctx.arc(x, cy, boxSize / 2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(12,28,52,0.92)';
-        ctx.fill();
-        ctx.strokeStyle = '#f6faff';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        centerText(ctx, [x - boxSize/2, y - 85, x + boxSize/2, y - 85 + boxSize], "PHOTO", 17, '#f5f8fc');
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="empty-msg">등록된 팀원 사진이 없습니다.<br/>위에서 이름과 사진을 입력해 추가해보세요!</div>`;
+        return;
       }
 
-      const cardX = Math.floor(x - CARD_W / 2);
-      const cardY = Math.floor(y + 20);
+      container.innerHTML = "";
+      entries.forEach(([name, dataUrl]) => {
+        const row = document.createElement("div");
+        row.className = "photo-row";
+        row.innerHTML = `
+          <div class="photo-info">
+            <div class="avatar"><img src="${dataUrl}" alt="${name}" /></div>
+            <span>${name}</span>
+          </div>
+          <div class="photo-btns">
+            <label class="btn-xs btn-upload" style="cursor:pointer;">
+              사진변경
+              <input type="file" accept="image/*" style="display:none" onchange="replaceMemberPhoto('${name}', event)" />
+            </label>
+            <button class="btn-xs btn-del" onclick="deleteMemberPhoto('${name}')">삭제</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
 
+    function replaceMemberPhoto(name, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      resizeImageToDataURL(file, (dataUrl) => {
+        const photos = loadPhotos();
+        photos[name] = dataUrl;
+        savePhotos(photos);
+        renderPhotoList();
+      });
+    }
+
+    function deleteMemberPhoto(name) {
+      if (!confirm(`'${name}' 팀원 사진을 삭제할까요?`)) return;
+      const photos = loadPhotos();
+      delete photos[name];
+      savePhotos(photos);
+      renderPhotoList();
+    }
+
+    /* 5. 동화책처럼 평평하고 귀여운 플랫 일러스트 스타일 캔버스 생성 */
+    function drawRoundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();
-      ctx.moveTo(x - 11, cardY + CARD_H);
-      ctx.lineTo(x + 11, cardY + CARD_H);
-      ctx.lineTo(x, cardY + CARD_H + 18);
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(220,232,244,0.98)';
-      ctx.fill();
-      ctx.strokeStyle = '#193c78';
-      ctx.lineWidth = 2;
+    }
+
+    function formatKoreanDate(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-");
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      const dt = new Date(Number(y), Number(m) - 1, Number(d));
+      return `${Number(m)}월 ${Number(d)}일 (${days[dt.getDay()]})`;
+    }
+
+    async function exportImage(shareMode) {
+      // 2. 날짜 미입력 시 안내 후 중단
+      if (!state.gameDate) {
+        const dateEl = document.getElementById("gameDate");
+        dateEl.classList.add("error-ring");
+        alert("경기 날짜가 입력되지 않았습니다. 상단 달력에서 날짜를 먼저 확인해주세요!");
+        dateEl.focus();
+        return;
+      }
+
+      const canvas = document.getElementById("lineupCanvas");
+      const ctx = canvas.getContext("2d");
+      const photos = loadPhotos();
+
+      // 전체 배경: 따뜻한 크림/아이보리 도화지 톤 (플랫)
+      ctx.fillStyle = "#FAF6EE";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 외곽 얇은 테두리 프레임
+      ctx.strokeStyle = "#E5DEC9";
+      ctx.lineWidth = 6;
+      drawRoundRect(ctx, 24, 24, 1032, 1472, 32);
       ctx.stroke();
 
-      drawRoundedRect(ctx, cardX, cardY, cardX + CARD_W, cardY + CARD_H, 13, 'rgba(225,235,246,0.97)', '#1c5ab4', 3);
-      const tagW = 48;
-      drawRoundedRect(ctx, cardX + 4, cardY + 4, cardX + tagW, cardY + CARD_H - 4, 10, '#081e40');
-      centerText(ctx, [cardX + 4, cardY + 4, cardX + tagW, cardY + CARD_H - 4], p.position, 19, '#f5f8fc');
-      centerText(ctx, [cardX + tagW + 8, cardY + 2, cardX + CARD_W - 6, cardY + CARD_H - 2], p.name, 22, '#0a1426');
-    }
+      // 상단 타이틀 배너 (단색 파스텔 민트/네이비 플랫)
+      ctx.fillStyle = "#E3F2FD";
+      drawRoundRect(ctx, 48, 48, 984, 136, 26);
+      ctx.fill();
 
-    // 좌측 하단 STARTING ORDER 패널
-    const [lx1, ly1, lx2, ly2] = [28, 1048, 344, 1452];
-    drawBoxWithShadow(ctx, [lx1, ly1, lx2, ly2], 22, 'rgba(6,16,34,0.88)', '#66c9ff', 3);
-    drawRoundedRect(ctx, lx1 + 16, ly1 - 22, lx1 + 210, ly1 + 24, 16, 'rgba(28,96,188,0.96)', 'rgba(244,248,252,0.86)', 2);
-    centerText(ctx, [lx1 + 16, ly1 - 22, lx1 + 210, ly1 + 24], "STARTING ORDER", 20, '#f5f8fc');
+      // 귀여운 야구공 아이콘 (단순 플랫 도형)
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(114, 116, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#3B4A5A";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = "#E06D53";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(96, 116, 18, -0.9, 0.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(132, 116, 18, Math.PI - 0.9, Math.PI + 0.9);
+      ctx.stroke();
 
-    ctx.font = fontStr(16);
-    ctx.fillStyle = '#aacdf0';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText("#", lx1 + 22, ly1 + 42);
-    ctx.fillText("NAME", lx1 + 58, ly1 + 42);
-    ctx.fillText("POS", lx2 - 60, ly1 + 42);
+      // 팀 제목 & 메타 정보
+      ctx.fillStyle = "#2C3A47";
+      ctx.font = "bold 44px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.fillText("A-mens 오늘의 라인업", 168, 108);
 
-    let rowY = ly1 + 70;
-    for (const p of players.slice(0, 10)) {
-      drawRoundedRect(ctx, lx1 + 16, rowY - 1, lx1 + 42, rowY + 23, 8, '#1654b2');
-      centerText(ctx, [lx1 + 16, rowY - 1, lx1 + 42, rowY + 23], String(p.order), 16, '#f5f8fc');
+      const isFirst = state.inningOrder === "first";
+      const inningLabel = isFirst ? "선공 · 1루 더그아웃" : "후공 · 3루 더그아웃";
+      const dateLabel = formatKoreanDate(state.gameDate);
+      const subText = [dateLabel, state.opponent, inningLabel].filter(Boolean).join("  |  ");
 
-      ctx.font = fontStr(20);
-      ctx.fillStyle = '#f5f8fc';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(p.name, lx1 + 56, rowY - 1);
+      ctx.fillStyle = "#596A7A";
+      ctx.font = "bold 25px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.fillText(subText, 170, 148);
 
-      ctx.font = fontStr(17);
-      ctx.fillStyle = '#c4d7ee';
-      ctx.textAlign = 'right';
-      ctx.fillText(p.position, lx2 - 22, rowY);
-      rowY += 32;
-    }
-
-    // 우측 하단 BENCH 패널
-    const [bx1, by1, bx2, by2] = [700, 1285, 985, 1455];
-    drawBoxWithShadow(ctx, [bx1, by1, bx2, by2], 20, 'rgba(6,16,34,0.88)', '#66c9ff', 3);
-    drawRoundedRect(ctx, bx1 + 16, by1 - 18, bx1 + 122, by1 + 22, 14, 'rgba(28,96,188,0.96)', 'rgba(244,248,252,0.86)', 2);
-    centerText(ctx, [bx1 + 16, by1 - 18, bx1 + 122, by1 + 22], "BENCH", 18, '#f5f8fc');
-
-    ctx.font = fontStr(15);
-    ctx.fillStyle = '#aacdf0';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText("NAME", bx1 + 22, by1 + 20);
-    ctx.fillText("POS", bx2 - 60, by1 + 20);
-
-    const benchPlayers = [];
-    for (let i = 0; i < 6; i++) {
-      const bname = document.getElementById(`bname-${i}`).value.trim();
-      const bpos = document.getElementById(`bpos-${i}`).value.trim();
-      if (bname) benchPlayers.push({ name: bname, pos: bpos });
-    }
-
-    if (benchPlayers.length === 0) {
-      ctx.font = fontStr(18);
-      ctx.fillStyle = '#d7e1ec';
-      ctx.fillText("후보 없음", bx1 + 22, by1 + 62);
-    } else {
-      let bRowY = by1 + 46;
-      for (const b of benchPlayers) {
-        ctx.font = fontStr(18);
-        ctx.fillStyle = '#f5f8fc';
-        ctx.textAlign = 'left';
-        ctx.fillText(b.name, bx1 + 22, bRowY);
-
-        ctx.font = fontStr(16);
-        ctx.fillStyle = '#c4d7ee';
-        ctx.textAlign = 'right';
-        ctx.fillText(b.pos, bx2 - 20, bRowY + 1);
-        bRowY += 18;
+      // 좌측: 1~10번 타순 카드 (그라데이션 없는 납작한 파스텔 카드)
+      const loadedImgs = {};
+      for (const p of state.lineup) {
+        const n = (p.name || "").trim();
+        if (n && photos[n]) {
+          loadedImgs[n] = await loadImageAsync(photos[n]);
+        }
       }
+
+      const POS_COLORS = {
+        P: "#FFD8BE",
+        C: "#FFEAA7",
+        "1B": "#D5F5E3",
+        "2B": "#D5F5E3",
+        "3B": "#D5F5E3",
+        SS: "#D5F5E3",
+        LF: "#D6EAF8",
+        CF: "#D6EAF8",
+        RF: "#D6EAF8",
+        DH: "#EAD1DC",
+        EP: "#EAD1DC"
+      };
+
+      state.lineup.forEach((p, i) => {
+        const y = 212 + i * 102;
+
+        // 흰색 납작 카드 + 연한 테두리
+        ctx.fillStyle = "#FFFFFF";
+        drawRoundRect(ctx, 48, y, 540, 88, 20);
+        ctx.fill();
+        ctx.strokeStyle = "#E6DFD3";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 타순 동그라미 뱃지
+        ctx.fillStyle = "#FFF1D0";
+        ctx.beginPath();
+        ctx.arc(92, y + 44, 23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#5C4B3B";
+        ctx.font = "bold 25px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${i + 1}`, 92, y + 53);
+        ctx.textAlign = "left";
+
+        // 원형 선수 아바타
+        const cx = 160, cy = y + 44, r = 30;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        const cleanName = (p.name || "").trim();
+        if (loadedImgs[cleanName]) {
+          ctx.drawImage(loadedImgs[cleanName], cx - r, cy - r, r * 2, r * 2);
+        } else {
+          ctx.fillStyle = "#E9E3D5";
+          ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+          ctx.fillStyle = "#6E6559";
+          ctx.font = "bold 20px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(cleanName ? cleanName.slice(-2) : "-", cx, cy + 7);
+          ctx.textAlign = "left";
+        }
+        ctx.restore();
+
+        // 아바타 얇은 테두리
+        ctx.strokeStyle = "#D8CFC0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 선수 이름
+        ctx.fillStyle = "#2C3A47";
+        ctx.font = "bold 32px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.fillText(cleanName || "공석", 210, y + 55);
+
+        // 포지션 파스텔 알약 뱃지
+        ctx.fillStyle = POS_COLORS[p.pos] || "#E2E8F0";
+        drawRoundRect(ctx, 476, y + 20, 90, 48, 16);
+        ctx.fill();
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 25px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.pos, 521, y + 53);
+        ctx.textAlign = "left";
+      });
+
+      // 우측 상단: 동화풍 플랫 수비 그라운드 일러스트
+      const gx = 612, gy = 212, gw = 420, gh = 610;
+      ctx.fillStyle = "#BCE3B5"; // 부드러운 연두 잔디
+      drawRoundRect(ctx, gx, gy, gw, gh, 26);
+      ctx.fill();
+      ctx.strokeStyle = "#9AC792";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // 내야 흙 부채꼴 (단색 살구/황토톤)
+      const homeX = gx + gw / 2; // 822
+      const homeY = gy + 495;    // 707
+      ctx.fillStyle = "#F3D9B1";
+      ctx.beginPath();
+      ctx.moveTo(homeX, homeY + 18);
+      ctx.arc(homeX, homeY - 20, 235, Math.PI * 1.24, Math.PI * 1.76);
+      ctx.closePath();
+      ctx.fill();
+
+      // 내야 잔디 다이아몬드
+      ctx.fillStyle = "#BCE3B5";
+      ctx.beginPath();
+      ctx.moveTo(homeX, homeY - 40);
+      ctx.lineTo(homeX + 95, homeY - 135);
+      ctx.lineTo(homeX, homeY - 230);
+      ctx.lineTo(homeX - 95, homeY - 135);
+      ctx.closePath();
+      ctx.fill();
+
+      // 파울 라인 & 베이스
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(homeX, homeY);
+      ctx.lineTo(homeX + 175, homeY - 175);
+      ctx.moveTo(homeX, homeY);
+      ctx.lineTo(homeX - 175, homeY - 175);
+      ctx.stroke();
+
+      // 투수 마운드 원
+      ctx.fillStyle = "#F3D9B1";
+      ctx.beginPath();
+      ctx.arc(homeX, homeY - 135, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. 선공(1루) / 후공(3루) 더그아웃 위치 표시
+      // 야구장 시점(홈플레이트가 아래쪽) 기준: 오른쪽 = 1루 측, 왼쪽 = 3루 측
+      const dugoutX = isFirst ? gx + gw - 148 : gx + 14;
+      const dugoutY = homeY - 56;
+      ctx.fillStyle = isFirst ? "#FF8A65" : "#4FC3F7";
+      drawRoundRect(ctx, dugoutX, dugoutY, 134, 52, 14);
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 18px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(isFirst ? "1루 A-mens" : "3루 A-mens", dugoutX + 67, dugoutY + 23);
+      ctx.font = "bold 15px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.fillText(isFirst ? "(선공)" : "(후공)", dugoutX + 67, dugoutY + 42);
+      ctx.textAlign = "left";
+
+      // 수비 포지션 이름표 (종이 스티커 느낌)
+      const fieldCoords = {
+        CF: [homeX, gy + 72],
+        LF: [gx + 88, gy + 132],
+        RF: [gx + gw - 88, gy + 132],
+        SS: [homeX - 66, homeY - 215],
+        "2B": [homeX + 66, homeY - 215],
+        "3B": [homeX - 115, homeY - 135],
+        "1B": [homeX + 115, homeY - 135],
+        P: [homeX, homeY - 135],
+        C: [homeX, homeY + 34]
+      };
+
+      Object.entries(fieldCoords).forEach(([pos, [fx, fy]]) => {
+        const found = state.lineup.find((p) => p.pos === pos);
+        const pName = found && found.name.trim() ? found.name.trim() : "-";
+        const boxW = 104, boxH = 44;
+
+        ctx.fillStyle = "#FFFDF9";
+        drawRoundRect(ctx, fx - boxW / 2, fy - boxH / 2, boxW, boxH, 12);
+        ctx.fill();
+        ctx.strokeStyle = "#5C6B73";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#2C3A47";
+        ctx.font = "bold 18px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${pos} ${pName}`, fx, fy + 6);
+        ctx.textAlign = "left";
+      });
+
+      // 우측 하단: 벤치 & 지명타자 메모장 카드
+      ctx.fillStyle = "#FFF9DB";
+      drawRoundRect(ctx, 612, 846, 420, 376, 26);
+      ctx.fill();
+      ctx.strokeStyle = "#E6D8A8";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#6B5B3E";
+      ctx.font = "bold 26px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.fillText("📋 벤치 / 지명타자", 640, 896);
+
+      const extraPlayers = [
+        ...state.lineup
+          .filter((p) => (p.pos === "DH" || p.pos === "EP") && p.name.trim())
+          .map((p) => `${p.pos} · ${p.name.trim()}`),
+        ...state.bench.filter((b) => b.trim()).map((b) => `후보 · ${b.trim()}`)
+      ];
+
+      ctx.fillStyle = "#3E382E";
+      ctx.font = "bold 24px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      if (extraPlayers.length === 0) {
+        ctx.fillStyle = "#9A8F7A";
+        ctx.fillText("등록된 후보 없음", 640, 948);
+      } else {
+        extraPlayers.slice(0, 6).forEach((txt, idx) => {
+          ctx.fillText(`• ${txt}`, 640, 948 + idx * 42);
+        });
+      }
+
+      // 하단 훈훈한 응원 문구 영역
+      ctx.fillStyle = "#F1ECE1";
+      drawRoundRect(ctx, 48, 1252, 984, 150, 24);
+      ctx.fill();
+
+      ctx.fillStyle = "#4A5568";
+      ctx.font = "bold 28px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("오늘도 부상 없이 즐겁게 파이팅! ⚾ A-mens", 540, 1322);
+      ctx.fillStyle = "#8C8275";
+      ctx.font = "21px sans-serif";
+      ctx.fillText(`더그아웃 위치: ${isFirst ? "1루 측 (선공)" : "3루 측 (후공)"}`, 540, 1364);
+      ctx.textAlign = "left";
+
+      // 저장 또는 공유
+      canvas.toBlob(async (blob) => {
+        const fileName = `amens_lineup_${state.gameDate}.png`;
+        if (shareMode && navigator.canShare) {
+          const file = new File([blob], fileName, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                title: "A-mens 선발 라인업",
+                text: `A-mens 라인업 (${subText})`,
+                files: [file]
+              });
+              return;
+            } catch (err) {}
+          }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }, "image/png");
     }
 
-    const dataUrl = canvas.toDataURL('image/png', 0.95);
-    document.getElementById('result-img').src = dataUrl;
-    const previewArea = document.getElementById('preview-area');
-    previewArea.style.display = 'block';
-    previewArea.scrollIntoView({ behavior: 'smooth' });
-
-  } catch (err) {
-    alert("이미지 생성 중 오류가 발생했습니다: " + err.message);
-  } finally {
-    btn.textContent = "🎨 라인업 이미지 만들기";
-    btn.disabled = false;
-  }
-}
-
-function downloadImage() {
-  const canvas = document.getElementById('lineupCanvas');
-  const link = document.createElement('a');
-  link.download = 'lineup_result.png';
-  link.href = canvas.toDataURL('image/png');
-  link.click();
-}
-
-async function shareImage() {
-  const canvas = document.getElementById('lineupCanvas');
-  canvas.toBlob(async (blob) => {
-    const file = new File([blob], "lineup_result.png", { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ title: 'A-mens 라인업', files: [file] });
-      } catch (e) {}
-    } else {
-      downloadImage();
+    function loadImageAsync(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
     }
-  }, 'image/png');
-}
 
-initUI();
-</script>
+    render();
+  </script>
 </body>
 </html>
